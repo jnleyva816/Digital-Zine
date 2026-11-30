@@ -59,9 +59,9 @@ Contrast is WCAG 2.x, measured on the listed pair.
 | `dark-muted` | `#a39a8d` | Muted text |
 | `vermilion-400` | `#ee6a43` | Accent in Darkroom (text, links, filled buttons) |
 | `dark-edge` | `#7a7064` | Borders of controls in Darkroom |
-| `error-dark` | `#f87171` | Error text and icons in Darkroom (proposed) |
-| `warning-dark` | `#fbbf24` | Warning in Darkroom (proposed) |
-| `success-dark` | `#4ade80` | Success in Darkroom (proposed) |
+| `error-dark` | `#f87171` | Error text and icons in Darkroom |
+| `warning-dark` | `#fbbf24` | Warning in Darkroom |
+| `success-dark` | `#4ade80` | Success in Darkroom |
 
 | Pair | Ratio | Verdict |
 | --- | --- | --- |
@@ -72,9 +72,9 @@ Contrast is WCAG 2.x, measured on the listed pair.
 | `dark-900` on `vermilion-400` | 6.03 | AA (button label) |
 | `dark-edge` on `dark-900` / `dark-800` | 3.85 / 3.57 | Passes 3:1 for control edges |
 | `dark-700` on `dark-900` | 1.24 | Decorative only |
-| `error-dark` / `warning-dark` / `success-dark` on `dark-900` | 6.76 / 11.19 / 10.72 | AA (proposed values, owner to confirm) |
+| `error-dark` / `warning-dark` / `success-dark` on `dark-900` | 6.76 / 11.19 / 10.72 | AA |
 
-Light-mode state colors (error, warning, success) keep the existing values from `globals.css`. The Darkroom values above are proposals: `dc2626` on `dark-900` is only 3.87, so the light red cannot be reused.
+Light-mode state colors (error, warning, success) keep the existing values from `globals.css`. The light red cannot be reused in Darkroom: `dc2626` on `dark-900` is only 3.87.
 
 ## Typography
 
@@ -155,7 +155,7 @@ Every control has a visible focus state, an accessible name, and a hit area of a
 
 ## Open items
 
-- Owner to confirm the proposed Darkroom error, warning, and success colors, and the `edge` and `dark-edge` values.
-- Owner to confirm the radius scale (6, 10, 14, 18, pill) and the three shadows. They were taken from the earlier mockups, not designed fresh.
 - Whether the zine pages themselves get grain or texture (not decided; assume none).
-- Replace the shadcn neutral variables and the broken `--font-sans: var(--font-sans)` line that `shadcn init` added to `globals.css`.
+- Darkroom reaches only what uses the semantic (shadcn) variables. Screens still styled with `paper-*` and `ink-*` classes stay in Archival Paper until they move to the semantic classes.
+
+Confirmed by the owner on 30 Nov (DIG-148): the Darkroom error, warning, and success colors, the `edge` and `dark-edge` values, the radius scale, and the three shadows, all as written above.

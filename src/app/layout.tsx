@@ -1,7 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import { BRAND } from "@/lib/brand";
 import { headers } from "next/headers";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+
+// Self-hosted at build time, so the Content Security Policy's font-src 'self' covers them (DESIGN.md).
+const display = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+});
+const ui = Geist({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-geist",
+});
+const data = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-geist-mono",
+});
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
 
@@ -40,7 +59,7 @@ export default async function RootLayout({
   // carry the Content Security Policy's per-request nonce, so its scripts would be blocked (DIG-104).
   await headers();
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${ui.variable} ${data.variable}`}>
       <body className="min-h-screen bg-paper-50 text-ink-900 font-sans">
         {children}
       </body>
