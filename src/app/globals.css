@@ -89,6 +89,9 @@
   --border: var(--color-paper-300);
   --input: var(--color-edge);
   --ring: var(--color-vermilion-500);
+
+  /* The scrim behind dialogs, sheets, and drawers: ink-900 at 45% (Darkroom 60%). */
+  --scrim: rgb(22 20 18 / 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -112,8 +115,23 @@
     --input: var(--color-dark-edge);
     --ring: var(--color-vermilion-500);
 
-    /* Darkroom doubles each shadow's alpha. */
+    /* Darkroom doubles each shadow's alpha, and the scrim behind dialogs and sheets darkens. */
     --shadow-strength: 2;
+    --scrim: rgb(22 20 18 / 0.6);
+  }
+}
+
+/* A control drawn smaller than 44 px keeps a 44 px hit area (DESIGN.md). */
+@utility touch-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
   }
 }
 
