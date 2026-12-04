@@ -14,6 +14,12 @@ import {
 
 const boardRows = (page: Page) => page.getByRole("list", { name: "Boards" }).getByRole("listitem");
 
+/** Picks an item from a board's ⋯ menu (DIG-158). */
+async function menu(page: Page, board: string, item: string) {
+  await page.getByRole("button", { name: `Actions for ${board}` }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
 test.afterAll(async () => {
   await testDb.$disconnect();
 });
@@ -30,23 +36,25 @@ test("a Pro creator creates, renames, reorders, and deletes boards, keeping the 
     await expect(boardRows(page).first()).toContainText("3 photos · 0 zines");
 
     for (const name of ["Tokyo", "Kyoto"]) {
+      await page.getByRole("button", { name: "New board" }).click();
       await page.getByLabel("New board name").fill(name);
       await page.getByRole("button", { name: "Create board" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page.getByRole("link", { name })).toBeVisible();
     }
 
-    await page.getByRole("button", { name: "Rename Kyoto" }).click();
+    await menu(page, "Kyoto", "Rename");
     await page.getByLabel("Board name", { exact: true }).fill("Osaka");
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(page.getByRole("link", { name: "Osaka" })).toBeVisible();
 
     const reordered = page.waitForResponse((r) => r.url().endsWith("/api/boards/reorder"));
-    await page.getByRole("button", { name: "Move Osaka up" }).click();
+    await menu(page, "Osaka", "Move up");
     expect((await reordered).ok()).toBe(true);
     await page.reload();
     await expect(boardRows(page)).toHaveText([/My board/, /Osaka/, /Tokyo/]);
 
-    await page.getByRole("button", { name: "Delete My board" }).click();
+    await menu(page, "My board", "Delete");
     await page.getByLabel("Move its 3 photos to").selectOption({ label: "Tokyo" });
     await page.getByRole("button", { name: "Delete board" }).click();
     await expect(boardRows(page)).toHaveCount(2);

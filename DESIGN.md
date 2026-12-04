@@ -8,7 +8,7 @@ The product is a print zine for photographers. The interface should feel like pa
 
 | Question | Decision |
 | --- | --- |
-| Dark mode | Darkroom follows the system (`prefers-color-scheme`). No toggle. |
+| Dark mode | Darkroom follows the system (`prefers-color-scheme`). No toggle. Gated behind `<html data-darkroom>` until every screen uses the semantic classes (decision 0028). |
 | Fonts | Instrument Serif (display), Geist Sans (UI), Geist Mono (data). Replaces Georgia and Inter. |
 | Accent | Vermilion only. No second accent. |
 | Motion | Page-turn feel: 300 to 400 ms for surfaces, 150 to 200 ms for small controls. |

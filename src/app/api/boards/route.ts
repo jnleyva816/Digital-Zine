@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
-import { boardNameSchema, listBoards } from "@/lib/board/boards";
+import { boardNameSchema, listBoards, type BoardSummary } from "@/lib/board/boards";
 import { boardLimitFor, boardLimitMessage } from "@/lib/billing/limits";
 import { withUserLock } from "@/lib/billing/usage";
 import { limitRequest } from "@/lib/infra/rate-limit";
@@ -34,12 +34,13 @@ export async function POST(req: Request) {
     const { _max } = await tx.board.aggregate({ where: { ownerId: user.id }, _max: { sortOrder: true } });
     return tx.board.create({
       data: { ownerId: user.id, name: parsed.data.name, sortOrder: (_max.sortOrder ?? -1) + 1 },
-      select: { id: true, name: true, sortOrder: true },
+      select: { id: true, name: true, sortOrder: true, updatedAt: true },
     });
   });
 
   if (!board) {
     return NextResponse.json({ error: boardLimitMessage(limit ?? 0), code: "board_limit" }, { status: 403 });
   }
-  return NextResponse.json({ board: { ...board, photoCount: 0, zineCount: 0 } }, { status: 201 });
+  const summary: BoardSummary = { ...board, photoCount: 0, zineCount: 0, covers: [], updatedAt: board.updatedAt.toISOString() };
+  return NextResponse.json({ board: summary }, { status: 201 });
 }
