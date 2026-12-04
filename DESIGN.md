@@ -9,7 +9,7 @@ The product is a print zine for photographers. The interface should feel like pa
 | Question | Decision |
 | --- | --- |
 | Dark mode | Darkroom follows the system (`prefers-color-scheme`). No toggle. Gated behind `<html data-darkroom>` until every screen uses the semantic classes (decision 0028). |
-| Fonts | Instrument Serif (display), Geist Sans (UI), Geist Mono (data). Replaces Georgia and Inter. |
+| Fonts | Georgia (display), Inter with system fallbacks (UI), system monospace (data). Instrument Serif and Geist were tried in DIG-148 and reverted (decision 0029). |
 | Accent | Vermilion only. No second accent. |
 | Motion | Page-turn feel: 300 to 400 ms for surfaces, 150 to 200 ms for small controls. |
 | Surfaces | Rounded corners on the scale under Layout, pill buttons and chips, hairline borders, soft shadows on lifted layers only. |
@@ -80,21 +80,21 @@ Light-mode state colors (error, warning, success) keep the existing values from 
 
 | Role | Family | Use |
 | --- | --- | --- |
-| Display | Instrument Serif | Page titles, zine titles, large numerals |
-| UI | Geist Sans | Body, controls, navigation, forms |
-| Data | Geist Mono | Recipe settings (grain, color chrome, white balance, tone), exposure data, handles, counts |
+| Display | Georgia | Page titles, zine titles, large numerals |
+| UI | Inter / system sans | Body, controls, navigation, forms |
+| Data | System monospace | Recipe settings (grain, color chrome, white balance, tone), exposure data, handles, counts |
 
-Load all three with `next/font` so they are self-hosted. Weights: Instrument Serif 400 and 400 italic only (it has no bold: never apply `font-bold` to it); Geist 400, 500, 600; Geist Mono 400, 500. Scale (rem, line height):
+All three are system font stacks in `globals.css`; nothing is downloaded (decision 0029). Scale (rem, line height):
 
 | Step | Size | Line | Family | Use |
 | --- | --- | --- | --- | --- |
-| `display` | 3.5 | 1.05 | Instrument Serif | Landing and public viewer title |
-| `h1` | 2.25 | 1.1 | Instrument Serif | Page title |
-| `h2` | 1.75 | 1.15 | Instrument Serif | Section title |
-| `h3` | 1.25 | 1.3 | Geist Sans, 600 | Card title |
-| `body` | 1 | 1.55 | Geist Sans | Default |
-| `small` | 0.875 | 1.45 | Geist Sans | Secondary |
-| `caption` | 0.75 | 1.4 | Geist Mono | Metadata, uppercase, 0.06em tracking |
+| `display` | 3.5 | 1.05 | Georgia | Landing and public viewer title |
+| `h1` | 2.25 | 1.1 | Georgia | Page title |
+| `h2` | 1.75 | 1.15 | Georgia | Section title |
+| `h3` | 1.25 | 1.3 | UI sans, 600 | Card title |
+| `body` | 1 | 1.55 | UI sans | Default |
+| `small` | 0.875 | 1.45 | UI sans | Secondary |
+| `caption` | 0.75 | 1.4 | System mono | Metadata, uppercase, 0.06em tracking |
 
 Display sizes drop one step below 640 px. Body never goes below 1 rem on mobile.
 
@@ -139,7 +139,7 @@ Build on shadcn/ui (`npx shadcn@latest add <name>`, via the shadcn MCP). After i
 
 | Component | Spec |
 | --- | --- |
-| Button (primary) | Pill, 44 px high (40 px on desktop-only toolbars), 24 px side padding, Geist 600 at `small`. Fill `primary`, label `primary-foreground`. Hover darkens one step in 150 ms; press moves 1 px down. |
+| Button (primary) | Pill, 44 px high (40 px on desktop-only toolbars), 24 px side padding, UI sans 600 at `small`. Fill `primary`, label `primary-foreground`. Hover darkens one step in 150 ms; press moves 1 px down. |
 | Button (secondary) | Same size, `edge` border, no fill. Hover fills `paper-200`. |
 | Button (ghost, icon) | 44 px hit area, no border until hover. |
 | Input, select | `radius-control`, 44 px high, `paper-100` fill, `edge` border; focus swaps to the vermilion ring. Error: `error` border plus a text message, never color alone. |

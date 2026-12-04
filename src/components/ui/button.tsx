@@ -2,7 +2,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
-// DESIGN.md, Components: pill buttons, 44 px touch targets, Geist 600 at `small`. Focus is the
+// DESIGN.md, Components: pill buttons, 44 px touch targets, UI sans 600 at `small`. Focus is the
 // global 2 px vermilion outline from globals.css, so no variant sets outline-none or a ring.
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-pill border border-transparent text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,color,filter,transform] duration-150 ease-paper-quick select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
