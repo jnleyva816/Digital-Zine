@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Check, ImagePlus, PanelLeftClose, Search } from "lucide-react";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { BOARD_PAGE_SIZE } from "@/lib/board/board-pages";
 import { LoadMore } from "./LoadMore";
 import { assetLabel } from "./board-utils";

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { BookOpen, GalleryVertical } from "lucide-react";
-import { FlipCard } from "@/components/FlipCard";
+import { FlipCard } from "@/components/photo/FlipCard";
 import { pageHash, parsePageHash } from "@/lib/board/lightbox-hash";
 import { READING_VIEW_KEY, parseReadingView, withReadingView, type ReadingView } from "@/lib/zine/reading-view";
 import { withViewTransition } from "@/lib/board/view-transition";

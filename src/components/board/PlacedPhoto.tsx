@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import type { Placement } from "@/lib/board/board-layout";
 import type { Corner } from "@/lib/board/freeform";
 import { DEFAULT_EDIT, frameLayout } from "@/lib/board/photo-edit";

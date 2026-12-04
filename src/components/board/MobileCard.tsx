@@ -2,8 +2,8 @@
 
 import type { CSSProperties, DragEvent } from "react";
 import { Ellipsis, Loader2, RotateCw } from "lucide-react";
-import { EditedPhoto } from "@/components/EditedPhoto";
-import { Windowed } from "@/components/Windowed";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
+import { Windowed } from "@/components/board/Windowed";
 import { DEFAULT_EDIT, frameLayout } from "@/lib/board/photo-edit";
 import { cameraLine } from "./board-utils";
 import { CoverPhoto } from "./PhotoCard";

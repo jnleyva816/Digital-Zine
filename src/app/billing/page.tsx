@@ -6,7 +6,7 @@ import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { prisma } from "@/lib/prisma";
 import { fetchPlanEnd } from "@/lib/billing/plan-end";
 import { isStripeConfigured } from "@/lib/billing/stripe";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { BillingPanel } from "@/components/billing/BillingPanel";
 
 export const metadata: Metadata = {

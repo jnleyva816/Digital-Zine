@@ -6,7 +6,7 @@ import { boardLimitFor, boardLimitMessage } from "@/lib/billing/limits";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { prisma } from "@/lib/prisma";
 import { getAccountUsageBytes, withUserLock } from "@/lib/billing/usage";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { BoardList } from "@/components/boards/BoardList";
 
 export const metadata: Metadata = {

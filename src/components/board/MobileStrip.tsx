@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { prefersReducedMotion } from "@/lib/board/board-transition";
 import { photoDay, stripLayout } from "@/lib/board/strip";
 import { assetLabel } from "./board-utils";

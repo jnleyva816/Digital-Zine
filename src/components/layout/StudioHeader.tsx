@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { Aperture, BookOpen, CircleUserRound, ExternalLink, LayoutGrid, LogOut } from "lucide-react";
-import { AdminViewBanner, AdminViewToggle } from "./AdminViewToggle";
+import { AdminViewBanner, AdminViewToggle } from "@/components/admin/AdminViewToggle";
 
 const NAV = [
   { href: "/boards", match: "/board", label: "Boards" },

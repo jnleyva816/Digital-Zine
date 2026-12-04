@@ -2,71 +2,19 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ExternalLink, Plus, RotateCw, Settings2, Trash2 } from "lucide-react";
-import type { BoardAsset } from "@/components/board/types";
-import { EditedPhoto } from "@/components/EditedPhoto";
-import { CameraBack, RecipeBack } from "@/components/FilmCard";
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Plus, RotateCw, Settings2, Trash2 } from "lucide-react";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
+import { CameraBack, RecipeBack } from "@/components/photo/FilmCard";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
-import { pickVariantUrl } from "@/lib/media/variant-urls";
-import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { assetLabel } from "@/components/board/board-utils";
 import { DeleteZineDialog } from "./DeleteZineDialog";
-import { PdfExport } from "./PdfExport";
-import { ZineAccessPanel } from "./ZineAccessPanel";
-import { ZineBoardPicker } from "./ZineBoardPicker";
+import { EditorSheet, textareaClass, Thumb } from "./editor-sheets";
+import { ZineSettingsSheet } from "./ZineSettingsSheet";
 import { addPage, movePage, removePage, updatePage, ZINE_LIMITS } from "./editor-state";
 import { dimsOf, type ZineEditorProps, type ZineEditorState } from "./useZineEditor";
 
 type Sheet = null | "caption" | "add" | "reorder" | "zine";
 
-const labelClass = "block text-sm font-medium text-foreground";
-const textareaClass =
-  "mt-1.5 w-full rounded-control border border-input bg-card px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring";
-
-/** A small square of a photo for the strip and the reorder list. */
-function Thumb({ asset }: { asset: BoardAsset | undefined }) {
-  if (!asset) return <span className="block h-full w-full bg-muted" />;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- a thumbnail-sized copy picked by width
-    <img
-      src={pickVariantUrl(asset.publicUrl, 160, asset.width ?? undefined) ?? asset.publicUrl}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      className="h-full w-full object-cover"
-    />
-  );
-}
-
-/** A bottom sheet with a title, an optional description, and a scrolling body. */
-function EditorSheet({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Drawer open={open} onOpenChange={(next) => (next ? null : onClose())}>
-      <DrawerContent>
-        <DrawerHeader>
-          <DrawerTitle>{title}</DrawerTitle>
-          {description ? <DrawerDescription>{description}</DrawerDescription> : null}
-        </DrawerHeader>
-        <div className="overflow-y-auto px-6 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
-      </DrawerContent>
-    </Drawer>
-  );
-}
 
 /**
  * The zine editor on phones and tablets (DIG-160): one page large with its caption, a strip of pages,
@@ -74,14 +22,12 @@ function EditorSheet({
  * Saving stays explicit, as on desktop.
  */
 export function MobileZineEditor({ props, state }: { props: ZineEditorProps; state: ZineEditorState }) {
-  const { zine, ownerPublicId, board, boards, boardTotal, tier, pdfSettings = null } = props;
-  const access = props.access ?? { visibility: "public" as const, hasAccessCode: false };
+  const { board, boardTotal } = props;
   const {
     saved,
     draft,
     dirty,
     published,
-    slugLocked,
     busy,
     error,
     setError,
@@ -89,7 +35,6 @@ export function MobileZineEditor({ props, state }: { props: ZineEditorProps; sta
     publishable,
     edit,
     save,
-    unpublish,
     deleteZine,
     boardAssets,
     cursor,
@@ -97,13 +42,10 @@ export function MobileZineEditor({ props, state }: { props: ZineEditorProps; sta
     loadMoreError,
     loadMore,
     assetsById,
-    preview,
     labelFor,
   } = state;
-  const router = useRouter();
   const id = useId();
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [tab, setTab] = useState<"zine" | "share">("zine");
   const [side, setSide] = useState<"front" | "back">("front");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -331,10 +273,7 @@ export function MobileZineEditor({ props, state }: { props: ZineEditorProps; sta
           {
             label: "Zine",
             icon: Settings2,
-            onClick: () => {
-              setTab("zine");
-              setSheet("zine");
-            },
+            onClick: () => setSheet("zine"),
             disabled: false,
           },
           { label: "Remove", icon: Trash2, onClick: remove, disabled: !page },
@@ -462,98 +401,16 @@ export function MobileZineEditor({ props, state }: { props: ZineEditorProps; sta
         </ol>
       </EditorSheet>
 
-      {/* Zine settings: Zine and Share */}
-      <EditorSheet open={sheet === "zine"} onClose={() => setSheet(null)} title="Zine settings">
-        <div role="tablist" aria-label="Zine settings" className="grid grid-cols-2 rounded-pill border border-border p-0.5">
-          {(["zine", "share"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              id={`${id}-tab-${t}`}
-              aria-selected={tab === t}
-              aria-controls={`${id}-panel-${t}`}
-              onClick={() => setTab(t)}
-              className={`min-h-11 rounded-pill text-sm ${tab === t ? "bg-foreground text-background" : "text-foreground"}`}
-            >
-              {t === "zine" ? "Zine" : "Share"}
-            </button>
-          ))}
-        </div>
-
-        {tab === "zine" ? (
-          <div role="tabpanel" id={`${id}-panel-zine`} aria-labelledby={`${id}-tab-zine`} className="mt-5 stack-y-4">
-            <div>
-              <label htmlFor={`${id}-title`} className={labelClass}>
-                Title
-              </label>
-              <Input id={`${id}-title`} value={draft.title} maxLength={ZINE_LIMITS.title + 10} onChange={(e) => edit({ title: e.target.value })} className="mt-1.5" />
-            </div>
-            <div>
-              <label htmlFor={`${id}-description`} className={labelClass}>
-                Description
-              </label>
-              <textarea
-                id={`${id}-description`}
-                value={draft.description}
-                rows={3}
-                onChange={(e) => edit({ description: e.target.value })}
-                className={textareaClass}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">Shown when the zine is shared. Optional.</p>
-            </div>
-            <div>
-              <label htmlFor={`${id}-slug`} className={labelClass}>
-                Public URL
-              </label>
-              <p className="mt-1 truncate font-mono text-xs text-muted-foreground">/z/{ownerPublicId}/</p>
-              <Input
-                id={`${id}-slug`}
-                value={draft.slug}
-                readOnly={slugLocked}
-                aria-describedby={`${id}-slug-hint`}
-                onChange={(e) => edit({ slug: e.target.value })}
-                className="mt-1 font-mono read-only:bg-muted read-only:text-muted-foreground"
-              />
-              <p id={`${id}-slug-hint`} className="mt-1 text-xs text-muted-foreground">
-                {slugLocked ? "The URL is locked because this zine has been published." : "Letters, numbers, and dashes. It cannot change after you publish."}
-              </p>
-            </div>
-            <ZineBoardPicker zineId={zine.id} boardId={board.id} boards={boards} canChange={saved.pages.length === 0 && draft.pages.length === 0} />
-            <div className="border-t border-border pt-4">
-              <p className="text-sm text-muted-foreground">Deleting removes the zine and its pages. Your photos stay on your board.</p>
-              <Button
-                variant="destructive"
-                className="mt-3"
-                onClick={() => {
-                  setSheet(null);
-                  setDeleteOpen(true);
-                }}
-              >
-                Delete zine
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div role="tabpanel" id={`${id}-panel-share`} aria-labelledby={`${id}-tab-share`} className="mt-5 stack-y-5">
-            {published ? (
-              <div className="stack-y-3">
-                <Link href={publicZinePath(ownerPublicId, saved.slug)} className={buttonVariants({ variant: "secondary", className: "w-full" })}>
-                  View public page
-                  <ExternalLink aria-hidden="true" />
-                </Link>
-                <PdfExport zineId={zine.id} slug={saved.slug} tier={tier} dirty={dirty} settings={pdfSettings} preview={preview} onStyled={() => router.refresh()} />
-                <Button variant="secondary" className="w-full" onClick={() => void unpublish()} disabled={busy !== null} aria-busy={busy === "unpublish"}>
-                  {busy === "unpublish" ? "Unpublishing…" : "Unpublish"}
-                </Button>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">Publish the zine to get its public page and PDF.</p>
-            )}
-            <ZineAccessPanel zineId={zine.id} initial={access} />
-          </div>
-        )}
-      </EditorSheet>
+      <ZineSettingsSheet
+        open={sheet === "zine"}
+        onClose={() => setSheet(null)}
+        onDelete={() => {
+          setSheet(null);
+          setDeleteOpen(true);
+        }}
+        props={props}
+        state={state}
+      />
 
       <DeleteZineDialog open={deleteOpen} title={saved.title} published={published} onCancel={() => setDeleteOpen(false)} onConfirm={deleteZine} />
     </div>

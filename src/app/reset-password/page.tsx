@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthCard } from "@/components/AuthCard";
-import { ResetPasswordForm } from "@/components/ResetPasswordForm";
+import { AuthCard } from "@/components/auth/AuthCard";
+import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 
 export const metadata: Metadata = {
   title: "Choose a new password",

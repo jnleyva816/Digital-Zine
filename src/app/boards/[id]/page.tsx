@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { prisma } from "@/lib/prisma";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { VisionBoard } from "@/components/board/VisionBoard";
 import { toBoardAsset } from "@/components/board/types";
 import { listSavedRecipes } from "@/lib/fuji/recipes";

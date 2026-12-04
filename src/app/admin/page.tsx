@@ -4,7 +4,7 @@ import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { isRecentSignIn } from "@/lib/auth/account-deletion";
 import { listAdminUsers } from "@/lib/admin/admin-users";
 import { prisma } from "@/lib/prisma";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { UserList } from "@/components/admin/UserList";
 

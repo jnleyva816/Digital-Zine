@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthCard } from "@/components/AuthCard";
-import { VerifyEmailForm } from "@/components/VerifyEmailForm";
+import { AuthCard } from "@/components/auth/AuthCard";
+import { VerifyEmailForm } from "@/components/auth/VerifyEmailForm";
 
 export const metadata: Metadata = {
   title: "Verify your email",

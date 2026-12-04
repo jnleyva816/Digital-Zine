@@ -8,7 +8,7 @@ import { parsePdfSettings } from "@/lib/pdf/pdf-settings";
 import { prisma } from "@/lib/prisma";
 import { BOARD_ASSET_SELECT, boardPhotoPage } from "@/lib/board/board-photos";
 import { BOARD_PAGE_SIZE } from "@/lib/board/board-pages";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { toBoardAsset } from "@/components/board/types";
 import { ZineEditor } from "@/components/editor/ZineEditor";
 

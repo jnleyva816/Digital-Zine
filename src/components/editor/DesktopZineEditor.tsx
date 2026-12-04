@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { ZineAccessPanel } from "./ZineAccessPanel";
 import { ZineBoardPicker } from "./ZineBoardPicker";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { assetLabel } from "@/components/board/board-utils";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { DeleteZineDialog } from "./DeleteZineDialog";
