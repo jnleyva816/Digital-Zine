@@ -27,6 +27,7 @@ export function FollowButton({
   signInHref,
   counts = true,
   followingCount,
+  sourceZineId,
   className,
 }: {
   publicId: string;
@@ -38,6 +39,8 @@ export function FollowButton({
   /** Show the follower count, and `followingCount` when given. Off in a zine's byline. */
   counts?: boolean;
   followingCount?: number;
+  /** The zine whose byline this button is in; the follow then counts toward its Trending score (DIG-116). */
+  sourceZineId?: string;
   className?: string;
 }) {
   const [state, setState] = useState(initial);
@@ -61,7 +64,12 @@ export function FollowButton({
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/users/${publicId}/follow`, { method: following ? "PUT" : "DELETE" });
+      const res = await fetch(`/api/users/${publicId}/follow`, {
+        method: following ? "PUT" : "DELETE",
+        ...(following && sourceZineId
+          ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceZineId }) }
+          : {}),
+      });
       const data = (await res.json().catch(() => null)) as (FollowState & { error?: string }) | null;
       if (!res.ok || !data || typeof data.followers !== "number") {
         setState(before);

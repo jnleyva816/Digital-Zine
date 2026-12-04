@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { PublicHeader } from "@/components/zine/PublicHeader";
 import { ZineCardGrid } from "@/components/zine/ZineCardGrid";
 import { BlockButton } from "@/components/social/BlockButton";
 import { FollowButton, type FollowViewer } from "@/components/social/FollowButton";
@@ -94,11 +95,7 @@ export default async function ProfilePage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-paper-100">
-      <header className="border-b border-paper-300 bg-paper-50/80">
-        <div className="mx-auto max-w-3xl px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-ink-500 sm:px-6">
-          Folio · Digital Zine
-        </div>
-      </header>
+      <PublicHeader width="max-w-3xl" />
 
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <div className="mb-8 sm:mb-10">

@@ -16,8 +16,8 @@ function connectionString(): string {
   return url.toString();
 }
 
-/** One started pg-boss per server process, shared by the API routes and the worker. */
-function getBoss(): Promise<PgBoss> {
+/** One started pg-boss per server process, shared by the API routes, the media worker, and the Trending job. */
+export function getBoss(): Promise<PgBoss> {
   globals.mediaBoss ??= (async () => {
     const boss = new PgBoss({ connectionString: connectionString(), schema: "pgboss" });
     boss.on("error", (error) => console.error("Media queue error", error));

@@ -27,6 +27,8 @@ const updateZineSchema = z.object({
   pdfSettings: pdfSettingsSchema.optional(),
   /** Whether readers can comment (DIG-114). */
   commentsEnabled: z.boolean().optional(),
+  /** DIG-116: listed in Discover. */
+  inDiscover: z.boolean().optional(),
 });
 
 export async function GET(
@@ -230,6 +232,7 @@ export async function PATCH(
           ...(nextBoardId !== undefined ? { boardId: nextBoardId } : {}),
           ...(parsed.data.pdfSettings !== undefined ? { pdfSettings: parsed.data.pdfSettings } : {}),
           ...(parsed.data.commentsEnabled !== undefined ? { commentsEnabled: parsed.data.commentsEnabled } : {}),
+          ...(parsed.data.inDiscover !== undefined ? { inDiscover: parsed.data.inDiscover } : {}),
           ...(parsed.data.published !== undefined
             ? {
                 published: parsed.data.published,

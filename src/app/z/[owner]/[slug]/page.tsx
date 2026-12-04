@@ -3,6 +3,8 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { PublicHeader } from "@/components/zine/PublicHeader";
+import { ViewBeacon } from "@/components/zine/ViewBeacon";
 import { UnlockZineForm } from "@/components/zine/UnlockZineForm";
 import { LikeButton } from "@/components/zine/LikeButton";
 import { FollowButton, type FollowViewer } from "@/components/social/FollowButton";
@@ -98,11 +100,9 @@ export default async function PublicZinePage({ params }: Props) {
   return (
     <div className="min-h-screen bg-paper-100">
       {zine.visibility === "public" ? <JsonLd data={zineJsonLd(zine, siteUrl())} /> : null}
-      <header className="snap-start border-b border-paper-300 bg-paper-50/80">
-        <div className="mx-auto max-w-2xl px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-ink-500 sm:px-6">
-          Folio · Digital Zine
-        </div>
-      </header>
+      {/* DIG-116: Trending counts unique views of public zines only. */}
+      {zine.visibility === "public" ? <ViewBeacon endpoint={`${publicZinePath(zine.owner, zine.slug)}/view`} /> : null}
+      <PublicHeader className="snap-start" />
 
       <main className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <div className="mb-8 sm:mb-10">
@@ -137,6 +137,7 @@ export default async function PublicZinePage({ params }: Props) {
             <FollowButton
               className="mt-4"
               counts={false}
+              sourceZineId={zine.id}
               publicId={zine.owner}
               name={zine.ownerName ?? (zine.ownerHandle ? `@${zine.ownerHandle}` : "this creator")}
               viewer={social.follow.viewer}
@@ -241,11 +242,7 @@ async function socialFor(
 function PrivateZineGate({ owner, slug }: { owner: string; slug: string }) {
   return (
     <div className="min-h-screen bg-paper-100">
-      <header className="border-b border-paper-300 bg-paper-50/80">
-        <div className="mx-auto max-w-2xl px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-ink-500 sm:px-6">
-          Folio · Digital Zine
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto max-w-md px-4 pb-16 pt-12 sm:px-6 sm:pt-20">
         <h1 className="font-serif text-3xl font-bold leading-tight text-ink-900">This zine is private</h1>
         <p className="mt-3 text-sm text-ink-700">Enter the code the creator gave you to read it.</p>

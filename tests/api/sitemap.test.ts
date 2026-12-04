@@ -39,6 +39,7 @@ describe("sitemap", () => {
     expect(all).toContain(`${SITE}/`);
     expect(all).toContain(`${SITE}/terms`);
     expect(all).toContain(`${SITE}/privacy`);
+    expect(all).toContain(`${SITE}/discover`);
   });
 
   it("lists a published zine at its public address with a last-modified date", async () => {
@@ -83,7 +84,7 @@ describe("sitemap", () => {
     const all = await urls();
     expect(new Set(all).size).toBe(all.length);
     for (const url of all) {
-      expect(url).toMatch(/^https:\/\/folio-digital-zine\.app\/(?:$|terms$|privacy$|z\/[0-9a-f]{8}\/[^/]+$)/);
+      expect(url).toMatch(/^https:\/\/folio-digital-zine\.app\/(?:$|discover$|terms$|privacy$|z\/[0-9a-f]{8}\/[^/]+$)/);
     }
   });
 });

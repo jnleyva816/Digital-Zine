@@ -57,6 +57,16 @@ describe("FollowButton", () => {
     expect(fetchMock).toHaveBeenLastCalledWith("/api/users/own12345/follow", expect.objectContaining({ method: "DELETE" }));
   });
 
+  it("says which zine the follow came from, for Trending (DIG-116)", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { following: true, followers: 1 }));
+    render(<FollowButton {...base} counts={false} sourceZineId="zine-1" viewer={{ state: "verified" }} initial={{ following: false, followers: 0 }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Follow Mia" }));
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/users/own12345/follow",
+      expect.objectContaining({ method: "PUT", body: JSON.stringify({ sourceZineId: "zine-1" }) })
+    );
+  });
+
   it("can leave the counts out, as in a zine's byline", () => {
     render(<FollowButton {...base} counts={false} viewer={{ state: "verified" }} initial={{ following: true, followers: 9 }} />);
     expect(screen.getByRole("button", { name: "Follow Mia" })).toHaveAttribute("aria-pressed", "true");
