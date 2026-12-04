@@ -54,9 +54,11 @@ export default async function ZineEditorPage({ params }: { params: Promise<{ id:
         user={{ email: user.email, name: user.name, tier: user.tier, role: user.role, viewingAsFree: user.viewingAsFree }}
         activeZineId={zine.id}
         publishedPath={zine.published ? publicZinePath(user.publicId, zine.slug) : null}
+        tabs={false}
       />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <Link href="/editor" className="mb-4 inline-flex items-center gap-1 text-sm text-ink-500 hover:text-ink-900">
+      <main className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:py-8">
+        {/* Phones get a back button in the editor's own header (DIG-160). */}
+        <Link href="/editor" className="mb-4 hidden items-center gap-1 text-sm text-ink-500 hover:text-ink-900 lg:inline-flex">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           All zines
         </Link>

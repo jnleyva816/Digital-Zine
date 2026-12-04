@@ -108,7 +108,7 @@ export function UpgradePrompt({ className = "" }: { className?: string }) {
   return (
     <p className={`text-sm text-ink-500 ${className}`}>
       PDF export is a Pro feature.{" "}
-      <Link href="/billing" className="font-medium text-vermilion-600 underline underline-offset-2">
+      <Link href="/billing" className="inline-flex min-h-11 items-center font-medium text-vermilion-600 underline underline-offset-2">
         Upgrade to Pro
       </Link>
     </p>

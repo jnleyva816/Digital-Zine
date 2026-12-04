@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { readApiError } from "@/components/board/types";
+import { buttonVariants } from "@/components/ui/button";
 import { ACCESS_CODE_MAX, ACCESS_CODE_MIN } from "@/lib/zine/zine-access-rules";
 
 export interface ZineAccess {
@@ -73,7 +74,7 @@ export function ZineAccessPanel({ zineId, initial }: { zineId: string; initial: 
       <fieldset>
         <legend className="font-serif text-lg font-semibold text-ink-900">Who can read it</legend>
         <div className="mt-3 stack-y-2">
-          <label className="flex items-start gap-2 text-sm text-ink-800">
+          <label className="flex min-h-11 items-start gap-2 py-1 text-sm text-ink-800">
             <input
               type="radio"
               name={`${id}-visibility`}
@@ -86,7 +87,7 @@ export function ZineAccessPanel({ zineId, initial }: { zineId: string; initial: 
               <span className="font-semibold">Public</span>: anyone with the link. Listed on your profile and open to search engines.
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-800">
+          <label className="flex min-h-11 items-start gap-2 py-1 text-sm text-ink-800">
             <input
               type="radio"
               name={`${id}-visibility`}
@@ -118,7 +119,7 @@ export function ZineAccessPanel({ zineId, initial }: { zineId: string; initial: 
             maxLength={ACCESS_CODE_MAX}
             aria-invalid={codeProblem !== null}
             aria-describedby={descriptionIds}
-            className="w-full rounded-xl border border-paper-300 bg-white px-3.5 py-2 text-sm text-ink-900 shadow-xs focus:border-vermilion-500 focus:outline-hidden focus:ring-2 focus:ring-vermilion-500/20"
+            className="h-11 w-full rounded-control border border-input bg-card px-3.5 text-base text-foreground aria-invalid:border-destructive"
           />
           <p id={`${id}-code-help`} className="text-xs text-ink-500">
             {saved.hasAccessCode
@@ -147,7 +148,7 @@ export function ZineAccessPanel({ zineId, initial }: { zineId: string; initial: 
           type="submit"
           disabled={busy}
           aria-busy={busy}
-          className="rounded-xl border border-ink-900 px-4 py-2 text-sm font-semibold text-ink-900 transition hover:bg-paper-200 disabled:opacity-60"
+          className={buttonVariants({ variant: "secondary" })}
         >
           {busy ? "Saving…" : "Save access"}
         </button>
