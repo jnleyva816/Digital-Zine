@@ -41,7 +41,7 @@ test("an admin has every Pro feature without paying", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Admin" })).toBeVisible();
   await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "false");
 
-  await page.goto(`/editor/${zine.id}`);
+  await page.goto(`/editor/${zine.id}?panel=share`);
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF" }).click();
   expect((await downloading).suggestedFilename()).toBe(`${zine.slug}.pdf`);
@@ -53,7 +53,7 @@ test("an admin has every Pro feature without paying", async ({ page }) => {
 
 test("View as Free shows an admin exactly what a Free user sees, until switched back", async ({ page }) => {
   const zine = await userWithZine(page, { admin: true });
-  await page.goto(`/editor/${zine.id}`);
+  await page.goto(`/editor/${zine.id}?panel=share`);
   await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
 
   await viewSwitch(page).click();
@@ -87,7 +87,7 @@ test("regular users get no switch and cannot use the admin cookie", async ({ pag
 
   // A hand-made cookie neither grants nor changes anything for a regular user.
   await context.addCookies([{ name: "dz_view_as_free", value: "1", url: baseURL! }]);
-  await page.goto(`/editor/${zine.id}`);
+  await page.goto(`/editor/${zine.id}?panel=share`);
   await expect(page.getByText("PDF export is a Pro feature.")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "viewing the studio as a Free user" })).toHaveCount(0);
 });

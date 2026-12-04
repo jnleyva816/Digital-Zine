@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { parsePdfSettings } from "@/lib/pdf/pdf-settings";
@@ -17,8 +15,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function ZineEditorPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ZineEditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ panel?: string | string[] }>;
+}) {
   const { id } = await params;
+  const { panel } = await searchParams;
   const user = await getAuthenticatedUser();
   if (!user) redirect("/signin?callbackUrl=%2Feditor");
 
@@ -56,13 +61,10 @@ export default async function ZineEditorPage({ params }: { params: Promise<{ id:
         publishedPath={zine.published ? publicZinePath(user.publicId, zine.slug) : null}
         tabs={false}
       />
-      <main className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:py-8">
-        {/* Phones get a back button in the editor's own header (DIG-160). */}
-        <Link href="/editor" className="mb-4 hidden items-center gap-1 text-sm text-ink-500 hover:text-ink-900 lg:inline-flex">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          All zines
-        </Link>
+      <main className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:max-w-[1440px] lg:py-6">
+        {/* Both layouts have their own way back to the zines list (DIG-129, DIG-160). */}
         <ZineEditor
+          initialPanel={panel === "share" ? "share" : undefined}
           ownerPublicId={user.publicId}
           zine={{
             id: zine.id,

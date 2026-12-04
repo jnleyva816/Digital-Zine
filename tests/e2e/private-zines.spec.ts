@@ -32,7 +32,8 @@ async function creatorWithZine() {
 }
 
 async function setAccess(page: Page, zineId: string, code: string) {
-  await page.goto(`/editor/${zineId}`);
+  // Who can read it is in the Share tab (DIG-130).
+  await page.goto(`/editor/${zineId}?panel=share`);
   const panel = page.getByRole("group", { name: "Who can read it" });
   await panel.getByRole("radio", { name: /private/i }).check();
   await page.getByRole("textbox", { name: /access code/i }).fill(code);

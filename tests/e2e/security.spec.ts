@@ -138,10 +138,16 @@ test.describe("Content Security Policy", () => {
 
     // A zine, built and published through the editor.
     await page.goto("/editor");
-    await page.getByLabel("Title").fill("CSP Walk");
-    await page.getByRole("button", { name: "Create zine" }).click();
+    await page.getByRole("button", { name: "New zine" }).click();
+    await page.getByRole("dialog", { name: "New zine" }).getByLabel("Title").fill("CSP Walk");
+    await page.getByRole("dialog", { name: "New zine" }).getByRole("radio", { name: "An empty zine" }).check();
+    await page.getByRole("button", { name: "Create and open" }).click();
     await expect(page).toHaveURL(/\/editor\/[a-z0-9]+$/);
+    await page.getByRole("button", { name: "Add photos" }).click();
     await page.getByRole("button", { name: "Add cellar.jpg" }).click();
+    await page.getByRole("button", { name: "Preview" }).click();
+    await page.getByRole("button", { name: "Preview" }).click();
+    // Publishing opens the Share tab, where the PDF is.
     await page.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText("Published", { exact: true })).toBeVisible();
     await expectNoViolations(watch, "the editor");

@@ -3,6 +3,7 @@ import { z } from "zod";
 import "@/lib/infra/zod-setup";
 import { DEFAULT_BOARD_NAME } from "./board-migration";
 import { BOARD_ORDER } from "./board-pages";
+import { parseViewPrefs } from "./board-layout";
 
 type Db = Prisma.TransactionClient | PrismaClient;
 
@@ -40,6 +41,9 @@ export interface BoardCover {
   width: number | null;
 }
 
+/** A board view on a wide screen. */
+export type BoardWideView = "free" | "grid" | "strip";
+
 /** A board in the list: its name, place, and what is on it. */
 export interface BoardSummary {
   id: string;
@@ -49,6 +53,8 @@ export interface BoardSummary {
   zineCount: number;
   /** The board's first ready photos, in board order (DIG-158). */
   covers: BoardCover[];
+  /** The view the board opens in on a wide screen (DIG-133): the last one used there, or Freeform. */
+  view: BoardWideView;
   /** ISO time of the last change: a rename, or the newest photo, whichever is later. */
   updatedAt: string;
 }
@@ -65,6 +71,7 @@ export async function listBoards(userId: string, db: Db): Promise<BoardSummary[]
         name: true,
         sortOrder: true,
         updatedAt: true,
+        viewPrefs: true,
         _count: { select: { assets: true, zines: true } },
         assets: {
           where: { status: "ready" },
@@ -78,7 +85,7 @@ export async function listBoards(userId: string, db: Db): Promise<BoardSummary[]
     db.mediaAsset.groupBy({ by: ["boardId"], where: { ownerId: userId }, _max: { createdAt: true } }),
   ]);
   const newestPhoto = new Map(newest.map((n) => [n.boardId, n._max.createdAt]));
-  return boards.map(({ _count, assets, updatedAt, ...b }) => {
+  return boards.map(({ _count, assets, updatedAt, viewPrefs, ...b }) => {
     const photoAt = newestPhoto.get(b.id);
     const last = photoAt && photoAt > updatedAt ? photoAt : updatedAt;
     return {
@@ -86,6 +93,7 @@ export async function listBoards(userId: string, db: Db): Promise<BoardSummary[]
       photoCount: _count.assets,
       zineCount: _count.zines,
       covers: assets.map((a) => ({ id: a.id, src: a.publicUrl, width: a.width })),
+      view: parseViewPrefs(viewPrefs).wide ?? "free",
       updatedAt: last.toISOString(),
     };
   });

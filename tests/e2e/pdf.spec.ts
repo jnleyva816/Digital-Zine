@@ -34,7 +34,8 @@ async function creatorWithZine(page: Page, { pro, published, styled = true }: { 
     },
   });
   await signIn(page, user.email, user.password);
-  await page.goto(`/editor/${zine.id}`);
+  // The PDF is in the Share tab (DIG-130).
+  await page.goto(`/editor/${zine.id}?panel=share`);
   await expect(page.getByRole("heading", { level: 1, name: "Brine & Light" })).toBeVisible();
   return zine;
 }
@@ -233,7 +234,7 @@ test("a Free creator makes a mini zine: picks photos, and downloads the print sh
     },
   });
   await signIn(page, user.email, user.password);
-  await page.goto(`/editor/${zine.id}`);
+  await page.goto(`/editor/${zine.id}?panel=share`);
   await page.getByRole("button", { name: "Style your PDF" }).click();
   const panel = page.getByRole("dialog", { name: "Style your PDF" });
   await panel.getByRole("button", { name: "Mini zine (1 sheet)" }).click();

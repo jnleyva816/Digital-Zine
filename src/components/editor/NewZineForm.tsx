@@ -3,33 +3,46 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import type { BoardSummary } from "@/lib/board/boards";
+import { BoardCollage, plural } from "@/components/boards/BoardCard";
 import { readApiError } from "@/components/board/types";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ChoiceRadio } from "@/components/ui/choice-radio";
+import { Input } from "@/components/ui/input";
 import { ZINE_LIMITS } from "./editor-state";
 
+const labelClass = "block font-mono text-xs uppercase tracking-wider text-muted-foreground";
+
+/** The board to start on: the one asked for, else the most recently changed board with photos. */
+function startingBoard(boards: BoardSummary[], initialBoardId?: string): string {
+  const usable = boards.filter((b) => b.photoCount > 0);
+  if (initialBoardId && usable.some((b) => b.id === initialBoardId)) return initialBoardId;
+  const latest = [...usable].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+  return latest?.id ?? "";
+}
+
 /**
- * `limitReached` is the message to show instead of the form when the creator's plan allows no
- * more zines (DIG-32), or null. The zine is built from the board picked here (DIG-25).
+ * The new-zine form (DIG-132): a title, the board it is built from picked by its photos, and
+ * whether it starts with the board's first 8 photos or empty. `limitReached` is the plan message
+ * shown instead of the form (DIG-32), or null. It sits in a dialog on desktop and a sheet on phones.
  */
 export function NewZineForm({
   boards,
   initialBoardId,
   limitReached,
-  framed = true,
+  onCancel,
 }: {
-  boards: { id: string; name: string }[];
+  boards: BoardSummary[];
   initialBoardId?: string;
   limitReached: string | null;
-  /** False inside a sheet, which already has the title and the surface (DIG-159). */
-  framed?: boolean;
+  /** Shows Cancel, which closes the dialog or sheet around the form. */
+  onCancel?: () => void;
 }) {
   const router = useRouter();
   const id = useId();
   const [title, setTitle] = useState("");
-  const [boardId, setBoardId] = useState(
-    boards.some((b) => b.id === initialBoardId) ? (initialBoardId as string) : (boards[0]?.id ?? "")
-  );
+  const [boardId, setBoardId] = useState(() => startingBoard(boards, initialBoardId));
+  const [empty, setEmpty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -46,7 +59,8 @@ export function NewZineForm({
       const res = await fetch("/api/zines", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: trimmed, boardId }),
+        // With no board picked (none has photos), the server uses the first board.
+        body: JSON.stringify({ title: trimmed, ...(boardId ? { boardId } : {}), ...(empty ? { empty: true } : {}) }),
       });
       if (!res.ok) throw new Error(await readApiError(res, "Could not create the zine."));
       const { zine } = (await res.json()) as { zine: { id: string } };
@@ -59,15 +73,12 @@ export function NewZineForm({
 
   if (limitReached) {
     return (
-      <section aria-labelledby={`${id}-limit`} className="rounded-2xl border border-paper-300 bg-white p-5 shadow-xs">
-        <h2 id={`${id}-limit`} className="font-serif text-lg font-bold text-ink-900">
+      <section aria-labelledby={`${id}-limit`}>
+        <h2 id={`${id}-limit`} className="font-serif text-xl leading-tight text-foreground">
           Start a new zine
         </h2>
-        <p className="mt-1 text-sm text-ink-700">{limitReached}</p>
-        <Link
-          href="/billing"
-          className={`${buttonVariants()} mt-3`}
-        >
+        <p className="mt-1 text-sm text-foreground">{limitReached}</p>
+        <Link href="/billing" className={`${buttonVariants()} mt-3`}>
           Upgrade to Pro
         </Link>
       </section>
@@ -75,57 +86,90 @@ export function NewZineForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={framed ? "rounded-2xl border border-paper-300 bg-white p-5 shadow-xs" : ""}>
-      {framed ? <h2 className="font-serif text-lg font-bold text-ink-900">Start a new zine</h2> : null}
-      <p id={`${id}-hint`} className={`${framed ? "mt-1" : ""} text-xs text-ink-500`}>
-        A new zine starts with up to 8 photos from the board you pick. You can change the pages in the editor.
-      </p>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <label htmlFor={`${id}-title`} className="block font-mono text-xs uppercase tracking-wider text-ink-700">
-            Title
-          </label>
-          <input
-            id={`${id}-title`}
-            value={title}
-            maxLength={ZINE_LIMITS.title}
-            aria-describedby={`${id}-hint`}
-            onChange={(e) => setTitle(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-control border border-input bg-card px-3 text-base text-foreground aria-invalid:border-destructive"
-          />
-        </div>
-        <div className="sm:w-48">
-          <label htmlFor={`${id}-board`} className="block font-mono text-xs uppercase tracking-wider text-ink-700">
-            Board
-          </label>
-          <select
-            id={`${id}-board`}
-            value={boardId}
-            onChange={(e) => setBoardId(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-control border border-input bg-card px-3 text-base text-foreground aria-invalid:border-destructive"
-          >
-            {boards.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="submit"
-          disabled={creating}
-          aria-busy={creating}
-          className={buttonVariants()}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {creating ? "Creating…" : "Create zine"}
-        </button>
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      <div>
+        <label htmlFor={`${id}-title`} className={labelClass}>
+          Title
+        </label>
+        <Input
+          id={`${id}-title`}
+          value={title}
+          maxLength={ZINE_LIMITS.title}
+          placeholder="e.g. Autumn Roll, Kyoto"
+          aria-invalid={error === "Give the zine a title." ? true : undefined}
+          onChange={(e) => setTitle(e.target.value)}
+          className="mt-1.5"
+        />
       </div>
+
+      <fieldset>
+        <legend className={labelClass}>Build it from</legend>
+        <ul className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {boards.map((b) => {
+            const pickable = b.photoCount > 0;
+            const on = b.id === boardId;
+            return (
+              <li key={b.id}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-disabled={pickable ? undefined : true}
+                  aria-describedby={pickable ? undefined : `${id}-${b.id}-why`}
+                  onClick={() => {
+                    if (pickable) setBoardId(b.id);
+                  }}
+                  className={`flex w-full flex-col gap-1.5 rounded-card border p-2 text-left transition-colors duration-150 ease-paper-quick ${
+                    on ? "border-foreground ring-1 ring-foreground" : "border-border hover:bg-muted"
+                  } ${pickable ? "" : "cursor-not-allowed opacity-60 hover:bg-transparent"}`}
+                >
+                  <BoardCollage covers={b.covers} more={0} size="aspect-4/3 w-full" />
+                  <span className="truncate font-serif text-base leading-tight text-foreground">{b.name}</span>
+                  <span className="text-xs text-muted-foreground">{plural(b.photoCount, "photo", "photos")}</span>
+                </button>
+                {pickable ? null : (
+                  <span id={`${id}-${b.id}-why`} className="sr-only">
+                    No photos yet. Add some to this board first.
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className={labelClass}>Start with</legend>
+        <div className="mt-1.5 rounded-control border border-border px-3 py-2.5 relative">
+          <label className="flex min-h-6 cursor-pointer items-start gap-3">
+            <ChoiceRadio name={`${id}-start`} checked={!empty} onChange={() => setEmpty(false)} aria-describedby={`${id}-start-help`} />
+            The board&apos;s first 8 photos as pages
+          </label>
+          <p id={`${id}-start-help`} className="mt-0.5 pl-7 text-xs text-muted-foreground">
+            You can change them in the editor.
+          </p>
+        </div>
+        <label className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-3">
+          <ChoiceRadio name={`${id}-start`} checked={empty} onChange={() => setEmpty(true)} />
+          An empty zine
+        </label>
+      </fieldset>
+
       {error ? (
-        <p role="alert" className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+        <p role="alert" className="rounded-control border border-destructive/40 bg-card px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       ) : null}
+
+      <div className="flex flex-wrap justify-end gap-2">
+        {onCancel ? (
+          <Button type="button" variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button type="submit" disabled={creating} aria-busy={creating}>
+          {creating ? "Creating…" : "Create and open"}
+        </Button>
+      </div>
     </form>
   );
 }

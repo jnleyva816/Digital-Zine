@@ -41,6 +41,6 @@ export async function POST(req: Request) {
   if (!board) {
     return NextResponse.json({ error: boardLimitMessage(limit ?? 0), code: "board_limit" }, { status: 403 });
   }
-  const summary: BoardSummary = { ...board, photoCount: 0, zineCount: 0, covers: [], updatedAt: board.updatedAt.toISOString() };
+  const summary: BoardSummary = { ...board, photoCount: 0, zineCount: 0, covers: [], view: "free", updatedAt: board.updatedAt.toISOString() };
   return NextResponse.json({ board: summary }, { status: 201 });
 }

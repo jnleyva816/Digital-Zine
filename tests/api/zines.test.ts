@@ -97,6 +97,20 @@ describe("create and list", () => {
     ]);
   });
 
+  it("starts with the board's first 8 photos, or with no pages when asked for an empty zine (DIG-132)", async () => {
+    for (let i = 0; i < 9; i++) await createAsset(me.id, i, `p${i}.jpg`);
+    const filled = await createZine("Filled");
+    expect(filled.pages).toHaveLength(8);
+
+    const res = await CREATE(jsonRequest("/api/zines", "POST", { title: "Empty", empty: true }));
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as ZineBody).zine.pages).toEqual([]);
+  });
+
+  it("rejects an empty flag that is not true or false with 400", async () => {
+    expect((await CREATE(jsonRequest("/api/zines", "POST", { title: "Empty", empty: "yes" }))).status).toBe(400);
+  });
+
   it("makes the slug unique when the title collides", async () => {
     await createZine("Same Title", []);
     const second = await createZine("Same Title", []);

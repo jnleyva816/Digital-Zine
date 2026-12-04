@@ -38,9 +38,8 @@ test("a creator names a photo, and the name shows on the board, in the editor, a
     await expect(page.getByRole("img", { name: "Harbor at dusk" })).toBeVisible();
 
     await page.goto(`/editor/${zine.id}`);
-    await expect(
-      page.getByRole("region", { name: "Add pages from your board" }).getByRole("button", { name: "Add Harbor at dusk" })
-    ).toBeVisible();
+    await page.getByRole("tab", { name: "Photos" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Photos" }).getByRole("button", { name: "Harbor at dusk, page 1" })).toBeVisible();
 
     await page.goto(publicZinePath(user.publicId, slug));
     await expect(page.getByRole("img", { name: "Harbor at dusk" })).toBeVisible();

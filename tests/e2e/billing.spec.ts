@@ -84,7 +84,7 @@ test("the editor's PDF upsell leads a Free creator to billing", async ({ page })
     },
   });
   await signIn(page, user.email, user.password);
-  await page.goto(`/editor/${zine.id}`);
+  await page.goto(`/editor/${zine.id}?panel=share`);
   await page.getByRole("link", { name: "Upgrade to Pro" }).click();
   await expect(page).toHaveURL("/billing");
   await expect(page.getByRole("heading", { name: "Your plan: Free" })).toBeVisible();
