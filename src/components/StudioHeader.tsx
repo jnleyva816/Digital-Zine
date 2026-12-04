@@ -81,7 +81,7 @@ export function StudioHeader({ user, publishedPath }: StudioHeaderProps) {
       {isAdmin && user.viewingAsFree ? <AdminViewBanner /> : null}
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 sm:px-6">
         <div className="flex items-center gap-3 sm:gap-7">
-          <Link href="/boards" aria-label="Folio Digital Zine" className={`flex min-h-11 items-center gap-2 rounded-sm ${focus}`}>
+          <Link href="/boards" aria-label="Folio Digital Zine" className={`flex min-h-11 min-w-11 items-center gap-2 rounded-sm ${focus}`}>
             <span className="font-serif text-xl font-bold tracking-tight text-ink-900">FOLIO</span>
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-ink-500 md:inline">Digital Zine</span>
           </Link>

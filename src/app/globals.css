@@ -11,8 +11,22 @@
   --color-ink-800: #26221e;
   --color-ink-900: #161412;
 
+  --color-vermilion-400: #ee6a43;
   --color-vermilion-500: #d94e28;
   --color-vermilion-600: #b83d1b;
+
+  /* Borders of controls: 3:1 against every surface, unlike the decorative paper-300 hairline (DESIGN.md). */
+  --color-edge: #8a7f72;
+
+  /* Darkroom (DESIGN.md). */
+  --color-dark-900: #141210;
+  --color-dark-800: #1d1a17;
+  --color-dark-700: #2a2622;
+  --color-dark-muted: #a39a8d;
+  --color-dark-edge: #7a7064;
+  --color-error-dark: #f87171;
+  --color-warning-dark: #fbbf24;
+  --color-success-dark: #4ade80;
 
   /* Tailwind 3's default colours: v4's are oklch and slightly different (DIG-140). */
   --color-amber-50: #fffbeb;
@@ -31,11 +45,115 @@
   --color-red-700: #b91c1c;
   --color-red-800: #991b1b;
 
-  --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* The three families load with next/font in layout.tsx, which sets these variables on <html>. */
+  --font-serif: var(--font-instrument-serif), ui-serif, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radius scale (decision 0025). Tailwind's numbered radii are left alone so existing screens keep their shape. */
+  --radius-photo: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-dialog: 18px;
+  --radius-pill: 999px;
+
+  /* Soft shadows on lifted layers only (decision 0025). --shadow-strength is 2 in Darkroom. */
+  --shadow-lift: 0 10px 24px rgb(22 20 18 / calc(0.22 * var(--shadow-strength, 1)));
+  --shadow-float: 0 14px 30px rgb(22 20 18 / calc(0.18 * var(--shadow-strength, 1)));
+  --shadow-modal: 0 30px 60px rgb(22 20 18 / calc(0.3 * var(--shadow-strength, 1)));
+
+  /* Motion (DESIGN.md): surfaces 300 to 400 ms on ease-paper, small controls 150 to 200 ms on ease-paper-quick. */
+  --ease-paper: cubic-bezier(0.32, 0, 0.15, 1);
+  --ease-paper-quick: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* shadcn's semantic variables, mapped to the tokens (DESIGN.md, Components). Darkroom follows the system. */
+:root {
+  --radius: 10px;
+
+  --background: var(--color-paper-50);
+  --foreground: var(--color-ink-900);
+  --card: var(--color-paper-100);
+  --card-foreground: var(--color-ink-900);
+  --popover: var(--color-paper-100);
+  --popover-foreground: var(--color-ink-900);
+  --primary: var(--color-vermilion-600);
+  --primary-foreground: var(--color-paper-50);
+  --secondary: var(--color-paper-200);
+  --secondary-foreground: var(--color-ink-900);
+  --muted: var(--color-paper-200);
+  --muted-foreground: var(--color-ink-500);
+  --accent: var(--color-paper-200);
+  --accent-foreground: var(--color-ink-900);
+  --destructive: var(--color-red-600);
+  --border: var(--color-paper-300);
+  --input: var(--color-edge);
+  --ring: var(--color-vermilion-500);
+
+  /* The scrim behind dialogs, sheets, and drawers: ink-900 at 45% (Darkroom 60%). */
+  --scrim: rgb(22 20 18 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: var(--color-dark-900);
+    --foreground: var(--color-paper-100);
+    --card: var(--color-dark-800);
+    --card-foreground: var(--color-paper-100);
+    --popover: var(--color-dark-800);
+    --popover-foreground: var(--color-paper-100);
+    --primary: var(--color-vermilion-400);
+    --primary-foreground: var(--color-dark-900);
+    --secondary: var(--color-dark-700);
+    --secondary-foreground: var(--color-paper-100);
+    --muted: var(--color-dark-700);
+    --muted-foreground: var(--color-dark-muted);
+    --accent: var(--color-dark-700);
+    --accent-foreground: var(--color-paper-100);
+    --destructive: var(--color-error-dark);
+    --border: var(--color-dark-700);
+    --input: var(--color-dark-edge);
+    --ring: var(--color-vermilion-500);
+
+    /* Darkroom doubles each shadow's alpha, and the scrim behind dialogs and sheets darkens. */
+    --shadow-strength: 2;
+    --scrim: rgb(22 20 18 / 0.6);
+  }
+}
+
+/* A control drawn smaller than 44 px keeps a 44 px hit area (DESIGN.md). */
+@utility touch-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 /* Tailwind 4 changed these defaults; keep the ones the app was designed with (DIG-140). */
@@ -64,8 +182,19 @@
 }
 
 @layer base {
+  /* Instrument Serif has no bold: render the regular cut instead of a smeared fake bold (DESIGN.md). */
+  html {
+    font-synthesis-weight: none;
+  }
+
   body {
     @apply antialiased selection:bg-vermilion-500/20 selection:text-ink-900;
+  }
+
+  /* A 2 px vermilion outline with a 2 px offset, never removed (DESIGN.md). Components may add their own on top. */
+  :focus-visible {
+    outline: 2px solid var(--color-vermilion-500);
+    outline-offset: 2px;
   }
 }
 
@@ -110,7 +239,7 @@ html body {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.4s var(--ease-paper);
 }
 
 .flip-inner.is-flipped {
@@ -132,7 +261,7 @@ html body {
 
 /* Full-screen photo view on a public zine (DIG-49). Browsers without View Transitions fade in. */
 dialog[data-lightbox][open] {
-  animation: lightbox-fade 0.2s ease-out;
+  animation: lightbox-fade 0.2s var(--ease-paper-quick);
 }
 
 @keyframes lightbox-fade {
@@ -146,7 +275,7 @@ dialog[data-lightbox][open] {
 
 ::view-transition-group(zine-photo) {
   animation-duration: 0.3s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: var(--ease-paper);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -157,12 +286,16 @@ dialog[data-lightbox][open] {
   ::view-transition-group(zine-photo) {
     animation-duration: 0s;
   }
+
+  .flip-inner {
+    transition: none;
+  }
 }
 
 /* Photos move between the board's views (DIG-92). They differ in shape from view to view, so each picture fills its box. */
 [data-board-transition]::view-transition-group(*) {
   animation-duration: 0.3s;
-  animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  animation-timing-function: var(--ease-paper);
 }
 
 [data-board-transition]::view-transition-old(*),
@@ -182,7 +315,7 @@ html:has([data-zine-scroll]) {
 
 /* A page turns on the spine: in from the right going forward, from the left going back. */
 .book-spread[data-turn] {
-  animation: book-turn-next 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: book-turn-next 0.4s var(--ease-paper);
   transform-origin: left center;
 }
 
@@ -206,23 +339,15 @@ html:has([data-zine-scroll]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .book-spread[data-turn] {
-    animation: book-slide-next 0.15s ease-out;
-  }
-
+  /* Reduced motion: a 100 ms fade instead of the turn (DESIGN.md). */
+  .book-spread[data-turn],
   .book-spread[data-turn="prev"] {
-    animation-name: book-slide-prev;
+    animation: book-fade 0.1s linear;
   }
 }
 
-@keyframes book-slide-next {
+@keyframes book-fade {
   from {
-    transform: translateX(1rem);
-  }
-}
-
-@keyframes book-slide-prev {
-  from {
-    transform: translateX(-1rem);
+    opacity: 0.2;
   }
 }

@@ -64,7 +64,8 @@ test("photos on both sides of a switch move, in 300 ms, and nothing is left behi
     const { moved, ms, easing } = await switchTo(page, name);
     expect(moved.length, name).toBeGreaterThanOrEqual(3);
     expect(ms).toEqual([300]);
-    expect(easing).toEqual(["cubic-bezier(0, 0, 0.2, 1)"]);
+    // ease-paper (DESIGN.md, decision 0027).
+    expect(easing).toEqual(["cubic-bezier(0.32, 0, 0.15, 1)"]);
   }
   expect(await page.evaluate(() => [document.documentElement.dataset.boardTransition ?? "", document.querySelectorAll('[style*="view-transition-name"]').length])).toEqual(["", 0]);
   expect(errors).toEqual([]);
