@@ -37,9 +37,10 @@ test("repeat views are served from the cache, and an edit shows on the next view
     // An edit through the editor refreshes the page and its share tags right away.
     await signIn(page, user.email, user.password);
     await page.goto(`/editor/${zine.id}`);
-    await page.getByLabel("Title").fill("Harbor Notes, Revised");
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await page.getByRole("textbox", { name: "Zine title" }).fill("Harbor Notes, Revised");
+    // A published zine's edits go live with Update zine (decision 0030).
+    await page.getByRole("button", { name: "Update zine" }).click();
+    await expect(page.getByRole("button", { name: "Update zine" })).toBeDisabled();
 
     await page.goto(publicZinePath(user.publicId, zine.slug));
     await expect(page.getByRole("heading", { level: 1, name: "Harbor Notes, Revised" })).toBeVisible();
@@ -58,7 +59,7 @@ test("unpublishing makes the page a 404 on the very next view", async ({ page, r
     expect((await request.get(publicZinePath(user.publicId, zine.slug))).status()).toBe(200);
 
     await signIn(page, user.email, user.password);
-    await page.goto(`/editor/${zine.id}`);
+    await page.goto(`/editor/${zine.id}?panel=share`);
     await page.getByRole("button", { name: "Unpublish" }).click();
     await expect(page.getByText("Draft", { exact: true })).toBeVisible();
 

@@ -19,7 +19,7 @@ const subscribe = (onChange: () => void) => {
  * and sheets (DIG-160). One layout is mounted at a time, so each control exists once; both share one draft,
  * so turning a tablet keeps unsaved changes.
  */
-export function ZineEditor(props: ZineEditorProps) {
+export function ZineEditor({ initialPanel, ...props }: ZineEditorProps & { initialPanel?: "share" }) {
   const state = useZineEditor(props);
   // The server cannot know the width: it renders the skeleton, and the browser picks the layout on hydration.
   const wide = useSyncExternalStore(subscribe, () => window.matchMedia(WIDE).matches, () => null);
@@ -31,5 +31,5 @@ export function ZineEditor(props: ZineEditorProps) {
         <div aria-hidden="true" className="h-96 animate-pulse rounded-card bg-muted" />
       </div>
     );
-  return wide ? <DesktopZineEditor props={props} state={state} /> : <MobileZineEditor props={props} state={state} />;
+  return wide ? <DesktopZineEditor props={props} state={state} initialPanel={initialPanel} /> : <MobileZineEditor props={props} state={state} />;
 }

@@ -126,7 +126,7 @@ describe("ZineList (DIG-159, DIG-131)", () => {
       "Download PDF…",
       "Delete…",
     ]);
-    expect(within(menu).getByRole("menuitem", { name: "Download PDF…" })).toHaveAttribute("href", "/editor/a?pdf=1");
+    expect(within(menu).getByRole("menuitem", { name: "Download PDF…" })).toHaveAttribute("href", "/editor/a?panel=share");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));

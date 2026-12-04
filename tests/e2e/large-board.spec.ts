@@ -76,12 +76,15 @@ test("the editor's photo picker loads a large board a page at a time", async ({ 
     });
     await signIn(page, user.email, user.password);
     await page.goto(`/editor/${zine.id}`);
-    const picker = page.getByRole("region", { name: "Add pages from your board" });
+    await page.getByRole("tab", { name: "Photos" }).click();
+    const picker = page.getByRole("tabpanel", { name: "Photos" });
     await expect(picker.getByRole("button", { name: /^Add p\d+/ })).toHaveCount(60);
-    await expect(picker.getByText("Showing 60 of 150 photos on this board.")).toBeVisible();
+    await expect(picker.getByText("Showing 60 of 150")).toBeVisible();
     await picker.getByRole("button", { name: "Load more photos" }).click();
     await expect(picker.getByRole("button", { name: /^Add p\d+/ })).toHaveCount(120);
     await picker.getByRole("button", { name: "Add p0100" }).click();
+    await expect(page.getByRole("region", { name: "Page 1 of 1" })).toBeVisible();
+    await page.getByRole("tab", { name: "Pages" }).click();
     await expect(page.getByRole("list", { name: "Pages" }).getByRole("listitem")).toHaveCount(1);
   } finally {
     await deleteUser(user.id);

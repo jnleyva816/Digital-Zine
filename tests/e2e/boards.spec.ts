@@ -118,7 +118,8 @@ test("moving a photo says which zines use it, and the zine keeps the photo", asy
     await page.goto(`/editor/${zine.id}`);
     const pages = page.getByRole("list", { name: "Pages" }).getByRole("listitem");
     await expect(pages).toHaveCount(1);
-    await expect(pages.first().getByRole("img", { name: "persimmon.jpg" })).toBeVisible();
+    await expect(pages.first()).toContainText("persimmon.jpg");
+    await expect(page.getByRole("region", { name: "Page 1 of 1" }).getByRole("img", { name: "persimmon.jpg" })).toBeVisible();
   } finally {
     await deleteUser(user.id);
   }
@@ -133,28 +134,37 @@ test("a new zine is built from the board I pick, and its board can change until 
     await testDb.board.create({ data: { ownerId: user.id, name: "Empty", sortOrder: 2 } });
 
     await signIn(page, user.email, user.password);
+    // DIG-132: boards are picked by their photos; an empty board is shown but cannot be picked.
     await page.goto("/editor");
-    await page.getByLabel("Board").selectOption({ label: "Tokyo" });
-    await page.getByLabel("Title").fill("Tokyo Issue");
-    await page.getByRole("button", { name: "Create zine" }).click();
+    await page.getByRole("button", { name: "New zine" }).click();
+    const dialog = page.getByRole("dialog", { name: "New zine" });
+    await expect(dialog.getByRole("button", { name: /^Empty/ })).toHaveAttribute("aria-disabled", "true");
+    await dialog.getByRole("button", { name: /^Tokyo/ }).click();
+    await expect(dialog.getByRole("button", { name: /^Tokyo/ })).toHaveAttribute("aria-pressed", "true");
+    await dialog.getByLabel("Title").fill("Tokyo Issue");
+    await dialog.getByRole("button", { name: "Create and open" }).click();
     await expect(page).toHaveURL(/\/editor\/[a-z0-9]+$/);
     await expect(page.getByRole("list", { name: "Pages" }).getByRole("listitem")).toHaveCount(1);
-    const addRegion = page.getByRole("region", { name: "Add pages from your board" });
-    await expect(addRegion.getByRole("button")).toHaveCount(1);
-    await expect(addRegion.getByRole("button", { name: "Add chili.jpg" })).toBeVisible();
+    await page.getByRole("tab", { name: "Photos" }).click();
+    const photos = page.getByRole("tabpanel", { name: "Photos" });
+    await expect(photos.getByRole("button")).toHaveCount(1);
+    await expect(photos.getByRole("button", { name: "chili.jpg, page 1" })).toBeVisible();
+    await page.getByRole("tab", { name: "Zine", exact: true }).click();
     await expect(page.getByText(/Built from/)).toContainText("Tokyo");
 
+    // An empty zine can still change its board.
     await page.goto("/editor");
-    await page.getByLabel("Board").selectOption({ label: "Empty" });
-    await page.getByLabel("Title").fill("Empty Issue");
-    await page.getByRole("button", { name: "Create zine" }).click();
-    await expect(page.getByText("No pages yet.")).toBeVisible();
-    await expect(page.getByText("“Empty” has no photos yet.")).toBeVisible();
+    await page.getByRole("button", { name: "New zine" }).click();
+    await dialog.getByLabel("Title").fill("Empty Issue");
+    await dialog.getByRole("radio", { name: "An empty zine" }).check();
+    await dialog.getByRole("button", { name: "Create and open" }).click();
+    await expect(page.getByRole("heading", { name: "No pages yet" })).toBeVisible();
 
+    await page.getByRole("tab", { name: "Zine", exact: true }).click();
     await page.getByLabel("Board", { exact: true }).selectOption({ label: "My board" });
     await page.getByRole("button", { name: "Use this board" }).click();
-    await expect(addRegion.getByRole("button")).toHaveCount(2);
-    await expect(addRegion.getByRole("button", { name: "Add persimmon.jpg" })).toBeVisible();
+    await page.getByRole("tab", { name: "Photos" }).click();
+    await expect(photos.getByRole("button", { name: "Add persimmon.jpg" })).toBeVisible();
   } finally {
     await deleteUser(user.id);
   }

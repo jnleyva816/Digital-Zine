@@ -193,7 +193,7 @@ function Card({
                   Copy link
                 </DropdownMenuItem>
                 {/* The PDF is styled and downloaded from the editor's Share tab (DIG-71, DIG-130). */}
-                <DropdownMenuItem render={<Link href={`/editor/${zine.id}?pdf=1`} />}>
+                <DropdownMenuItem render={<Link href={`/editor/${zine.id}?panel=share`} />}>
                   <Download aria-hidden="true" />
                   Download PDF…
                 </DropdownMenuItem>
