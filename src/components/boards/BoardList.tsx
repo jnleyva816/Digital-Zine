@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
-import { BOARD_NAME_MAX, type BoardCover, type BoardSummary } from "@/lib/boards";
+import { BOARD_NAME_MAX, type BoardCover, type BoardSummary } from "@/lib/board/boards";
 import { pickVariantUrl } from "@/lib/media/variant-urls";
 import { sinceLabel } from "@/lib/relative-time";
 import { readApiError } from "@/components/board/types";
