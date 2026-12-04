@@ -27,13 +27,18 @@ export async function blockedEitherWay(userId: string, db: Db = prisma): Promise
   return rows.map((r) => (r.blockerId === userId ? r.blockedId : r.blockerId));
 }
 
-/** Idempotent: blocking someone already blocked changes nothing. */
+/** Idempotent: blocking someone already blocked changes nothing. Ends the follows both ways (DIG-115). */
 export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
-  await prisma.block.upsert({
-    where: { blockerId_blockedId: { blockerId, blockedId } },
-    create: { blockerId, blockedId },
-    update: {},
-  });
+  await prisma.$transaction([
+    prisma.block.upsert({
+      where: { blockerId_blockedId: { blockerId, blockedId } },
+      create: { blockerId, blockedId },
+      update: {},
+    }),
+    prisma.follow.deleteMany({
+      where: { OR: [{ followerId: blockerId, followedId: blockedId }, { followerId: blockedId, followedId: blockerId }] },
+    }),
+  ]);
 }
 
 export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {

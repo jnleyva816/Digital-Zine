@@ -11,6 +11,7 @@ const NAV = [
   { href: "/boards", match: "/board", label: "Boards" },
   { href: "/editor", match: "/editor", label: "Zines" },
   { href: "/recipes", match: "/recipes", label: "Recipes" },
+  { href: "/following", match: "/following", label: "Following" },
 ] as const;
 
 /** The bottom bar on small screens (DIG-93). */
@@ -139,6 +140,8 @@ export function StudioHeader({ user, publishedPath, tabs = true }: StudioHeaderP
                       <ExternalLink className="h-3.5 w-3.5 text-vermilion-600" aria-hidden="true" />
                     </Link>
                   ) : null}
+                  {/* On phones the bottom bar keeps four tabs, so Following is reached from here (DIG-115). */}
+                  <Link href="/following" className={item}>Following</Link>
                   <Link href="/billing" className={item}>
                     Billing
                     <span aria-hidden="true" className="ml-auto font-mono text-[11px] uppercase text-ink-500 lg:hidden">{plan}</span>

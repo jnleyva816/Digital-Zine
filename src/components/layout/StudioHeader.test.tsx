@@ -20,6 +20,16 @@ describe("StudioHeader", () => {
     expect(bar.getByRole("link", { name: "Boards" })).toHaveAttribute("aria-current", "page");
     expect(bar.getByRole("link", { name: "Zines" })).toHaveAttribute("href", "/editor");
     expect(bar.getByRole("link", { name: "Recipes" })).not.toHaveAttribute("aria-current");
+    expect(bar.getByRole("link", { name: "Following" })).toHaveAttribute("href", "/following");
+  });
+
+  it("reaches the Following feed from the account menu, since the bottom bar keeps four tabs (DIG-115)", async () => {
+    path = "/following";
+    render(<StudioHeader user={user} />);
+    const bar = within(within(screen.getByRole("banner")).getByRole("navigation", { name: "Studio" }));
+    expect(bar.getByRole("link", { name: "Following" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(menu());
+    expect(screen.getAllByRole("link", { name: "Following" }).map((l) => l.getAttribute("href"))).toEqual(["/following", "/following"]);
   });
 
   it("has a bottom bar for small screens, with Account in it (DIG-93)", () => {

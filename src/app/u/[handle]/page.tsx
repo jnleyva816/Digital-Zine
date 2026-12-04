@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { EditedPhoto } from "@/components/photo/EditedPhoto";
+import { ZineCardGrid } from "@/components/zine/ZineCardGrid";
 import { BlockButton } from "@/components/social/BlockButton";
+import { FollowButton, type FollowViewer } from "@/components/social/FollowButton";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { prisma } from "@/lib/prisma";
 import { profilePath } from "@/lib/profile/handles";
 import { shareImageUrl } from "@/lib/media/variant-urls";
 import { getPublicProfile, type PublicProfile } from "@/lib/profile/public-profile";
+import { followCounts, isFollowing } from "@/lib/social/follows";
 
 /** A creator's public profile (DIG-111, decisions 0007 and 0022). */
 type Props = { params: Promise<{ handle: string }> };
@@ -54,21 +55,42 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+interface SocialState {
+  publicId: string;
+  viewer: FollowViewer;
+  following: boolean;
+  counts: { followers: number; following: number };
+  /** Whether the viewer has blocked the creator (DIG-114); null when the block button does not apply. */
+  blocked: boolean | null;
+}
 
-/** A signed-in visitor who is not the creator can block them (DIG-114). Null when the button does not apply. */
-async function blockState(handle: string): Promise<{ publicId: string; blocked: boolean } | null> {
-  const viewer = await getAuthenticatedUser();
-  if (!viewer) return null;
-  const creator = await prisma.user.findUnique({ where: { handle }, select: { id: true, publicId: true } });
-  if (!creator || creator.id === viewer.id) return null;
-  const row = await prisma.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: creator.id } }, select: { createdAt: true } });
-  return { publicId: creator.publicId, blocked: row !== null };
+/** Follow counts for everyone; the follow and block controls for a signed-in visitor who is not the creator. */
+async function socialState(handle: string): Promise<SocialState | null> {
+  const [viewer, creator] = await Promise.all([
+    getAuthenticatedUser(),
+    prisma.user.findUnique({ where: { handle }, select: { id: true, publicId: true } }),
+  ]);
+  if (!creator) return null;
+  const counts = await followCounts(creator.id);
+  if (!viewer) return { publicId: creator.publicId, viewer: { state: "signed-out" }, following: false, counts, blocked: null };
+  if (viewer.id === creator.id) return { publicId: creator.publicId, viewer: { state: "self" }, following: false, counts, blocked: null };
+  const [account, following, block] = await Promise.all([
+    prisma.user.findUnique({ where: { id: viewer.id }, select: { emailVerifiedAt: true } }),
+    isFollowing(viewer.id, creator.id),
+    prisma.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: creator.id } }, select: { createdAt: true } }),
+  ]);
+  return {
+    publicId: creator.publicId,
+    viewer: account?.emailVerifiedAt ? { state: "verified" } : { state: "unverified" },
+    following,
+    counts,
+    blocked: block !== null,
+  };
 }
 
 export default async function ProfilePage({ params }: Props) {
   const profile = await load(params);
-  const block = await blockState(profile.handle);
+  const social = await socialState(profile.handle);
 
   return (
     <div className="min-h-screen bg-paper-100">
@@ -85,9 +107,19 @@ export default async function ProfilePage({ params }: Props) {
           {profile.bio ? (
             <p className="mt-4 whitespace-pre-line wrap-break-word font-serif text-lg leading-relaxed text-ink-800">{profile.bio}</p>
           ) : null}
-          {block ? (
-            <div className="mt-4">
-              <BlockButton publicId={block.publicId} name={displayName(profile)} initialBlocked={block.blocked} />
+          {social ? (
+            <div className="mt-4 flex flex-wrap items-start gap-3">
+              <FollowButton
+                publicId={social.publicId}
+                name={displayName(profile)}
+                viewer={social.viewer}
+                initial={{ following: social.following, followers: social.counts.followers }}
+                followingCount={social.counts.following}
+                signInHref={`/signin?callbackUrl=${encodeURIComponent(profilePath(profile.handle))}`}
+              />
+              {social.blocked !== null ? (
+                <BlockButton publicId={social.publicId} name={displayName(profile)} initialBlocked={social.blocked} />
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -100,35 +132,7 @@ export default async function ProfilePage({ params }: Props) {
             No published zines yet.
           </p>
         ) : (
-          <ul aria-label="Zines" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
-            {profile.zines.map((zine) => (
-              <li key={zine.path}>
-                <Link href={zine.path} className="group block focus-visible:outline-2 focus-visible:outline-offset-4">
-                  {zine.cover ? (
-                    <EditedPhoto
-                      src={zine.cover.imageUrl}
-                      alt=""
-                      edit={zine.cover.edit}
-                      dims={zine.cover.dims}
-                      blurDataUrl={zine.cover.blurDataUrl}
-                      sizes="(min-width: 640px) 240px, 45vw"
-                      className="overflow-hidden rounded-lg bg-paper-200 shadow-sm transition group-hover:shadow-md"
-                    />
-                  ) : (
-                    <div aria-hidden="true" className="aspect-4/5 rounded-lg bg-paper-200" />
-                  )}
-                  <span className="mt-2 block wrap-break-word font-serif text-base font-semibold leading-snug text-ink-900 group-hover:underline">
-                    {zine.title}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-ink-500">
-                    {zine.publishedAt ? <time dateTime={zine.publishedAt}>{dateFormat.format(new Date(zine.publishedAt))}</time> : null}
-                    {zine.publishedAt ? " · " : null}
-                    {zine.pageCount} {zine.pageCount === 1 ? "page" : "pages"}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ZineCardGrid zines={profile.zines} />
         )}
       </main>
 

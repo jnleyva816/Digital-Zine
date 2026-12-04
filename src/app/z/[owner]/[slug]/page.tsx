@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { UnlockZineForm } from "@/components/zine/UnlockZineForm";
 import { LikeButton } from "@/components/zine/LikeButton";
+import { FollowButton, type FollowViewer } from "@/components/social/FollowButton";
 import { ZineComments, type CommentViewer } from "@/components/zine/ZineComments";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { prisma } from "@/lib/prisma";
 import { listComments, type CommentPage } from "@/lib/social/comments";
 import { likesFor, type ZineLikes } from "@/lib/social/likes";
+import { isFollowing } from "@/lib/social/follows";
 import { ZinePages } from "@/components/zine/ZinePages";
 import { profilePath } from "@/lib/profile/handles";
 import { getPublicZine, shareDescription, type PublicZine } from "@/lib/zine/public-zine";
@@ -131,6 +133,17 @@ export default async function PublicZinePage({ params }: Props) {
               {total} {total === 1 ? "page" : "pages"}
             </span>
           </p>
+          {social && social.follow.viewer.state !== "self" ? (
+            <FollowButton
+              className="mt-4"
+              counts={false}
+              publicId={zine.owner}
+              name={zine.ownerName ?? (zine.ownerHandle ? `@${zine.ownerHandle}` : "this creator")}
+              viewer={social.follow.viewer}
+              initial={{ following: social.follow.following, followers: 0 }}
+              signInHref={signInHref}
+            />
+          ) : null}
           {social ? (
             <LikeButton
               className="mt-4"
@@ -201,7 +214,9 @@ export default async function PublicZinePage({ params }: Props) {
  * Who is reading, the first page of comments (DIG-114), and the like counts (DIG-113). Read outside
  * the cached zine, because all of it depends on the reader. Only called once the reader may see the zine.
  */
-async function socialFor(zine: PublicZine): Promise<{ viewer: CommentViewer; comments: CommentPage; likes: ZineLikes } | null> {
+async function socialFor(
+  zine: PublicZine
+): Promise<{ viewer: CommentViewer; comments: CommentPage; likes: ZineLikes; follow: { viewer: FollowViewer; following: boolean } } | null> {
   const [row, user] = await Promise.all([
     prisma.zine.findUnique({ where: { id: zine.id }, select: { id: true, ownerId: true, commentsEnabled: true } }),
     getAuthenticatedUser(),
@@ -211,8 +226,15 @@ async function socialFor(zine: PublicZine): Promise<{ viewer: CommentViewer; com
   const account = user ? await prisma.user.findUnique({ where: { id: user.id }, select: { emailVerifiedAt: true } }) : null;
   const viewer: CommentViewer = !user ? { state: "signed-out" } : account?.emailVerifiedAt ? { state: "verified" } : { state: "unverified" };
   const photoIds = zine.pages.filter((p) => p.kind === "photo").map((p) => p.assetId);
-  const [comments, likes] = await Promise.all([listComments(row, viewerId, null), likesFor(zine.id, viewerId, photoIds)]);
-  return { viewer, comments, likes };
+  const self = viewerId !== null && viewerId === row.ownerId;
+  const [comments, likes, following] = await Promise.all([
+    listComments(row, viewerId, null),
+    likesFor(zine.id, viewerId, photoIds),
+    viewerId && !self ? isFollowing(viewerId, row.ownerId) : false,
+  ]);
+  // DIG-115: the creator sees no follow control on their own zine.
+  const follow = { viewer: self ? ({ state: "self" } as const) : viewer, following };
+  return { viewer, comments, likes, follow };
 }
 
 /** What a reader sees before entering a private zine's code: nothing about the zine itself. */

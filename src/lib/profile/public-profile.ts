@@ -45,27 +45,13 @@ export const getPublicProfile = cache(async (input: string): Promise<PublicProfi
   if (!user || user.deactivatedAt || !user.handle) return null;
   if (user.handle !== checked.handle) return { kind: "redirect", handle: user.handle };
 
-  const zines = await prisma.zine.findMany({
+  const rows = await prisma.zine.findMany({
     // Private zines (DIG-112) are only for readers with the code: never listed.
     where: { ownerId: user.id, published: true, visibility: "public" },
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     take: PROFILE_ZINE_LIMIT,
-    select: {
-      slug: true,
-      title: true,
-      description: true,
-      publishedAt: true,
-      _count: { select: { pages: true } },
-      pages: { orderBy: { pageNumber: "asc" }, take: 1, select: { content: true } },
-    },
+    select: zineCardSelect,
   });
-  const coverIds = zines.map((z) => (z.pages[0] ? parsePageContent(z.pages[0].content).assetId : "")).filter(Boolean);
-  // Only the creator's own processed photos, as on the zine page itself.
-  const assets = await prisma.mediaAsset.findMany({
-    where: { id: { in: coverIds }, ownerId: user.id, status: "ready" },
-    select: { id: true, publicUrl: true, blurDataUrl: true, edit: true, width: true, height: true },
-  });
-  const byId = new Map(assets.map((a) => [a.id, a]));
 
   return {
     kind: "profile",
@@ -73,24 +59,66 @@ export const getPublicProfile = cache(async (input: string): Promise<PublicProfi
       handle: user.handle,
       name: user.name?.trim() || null,
       bio: user.bio?.trim() || null,
-      zines: zines.map((z) => {
-        const asset = z.pages[0] ? byId.get(parsePageContent(z.pages[0].content).assetId) : undefined;
-        return {
-          title: z.title,
-          description: z.description?.trim() || null,
-          path: publicZinePath(user.publicId, z.slug),
-          publishedAt: z.publishedAt?.toISOString() ?? null,
-          pageCount: z._count.pages,
-          cover: asset
-            ? {
-                imageUrl: asset.publicUrl,
-                blurDataUrl: asset.blurDataUrl,
-                edit: parsePhotoEdit(asset.edit),
-                dims: asset.width && asset.height ? { width: asset.width, height: asset.height } : null,
-              }
-            : null,
-        };
-      }),
+      zines: await toZineCards(rows),
     },
   };
 });
+
+/** What `toZineCards` needs from each zine row. */
+export const zineCardSelect = {
+  id: true,
+  slug: true,
+  title: true,
+  description: true,
+  publishedAt: true,
+  ownerId: true,
+  owner: { select: { publicId: true } },
+  _count: { select: { pages: true } },
+  pages: { orderBy: { pageNumber: "asc" as const }, take: 1, select: { content: true } },
+} as const;
+
+type ZineCardRow = {
+  slug: string;
+  title: string;
+  description: string | null;
+  publishedAt: Date | null;
+  ownerId: string;
+  owner: { publicId: string };
+  _count: { pages: number };
+  pages: { content: unknown }[];
+};
+
+/**
+ * Cards for a list of public zines, possibly by several creators (the profile, the Following feed).
+ * A cover is only ever the zine owner's own processed photo, as on the zine page itself.
+ */
+export async function toZineCards(rows: ZineCardRow[]): Promise<ProfileZine[]> {
+  const coverId = (z: ZineCardRow) => (z.pages[0] ? parsePageContent(z.pages[0].content).assetId : "");
+  const coverIds = rows.map(coverId).filter(Boolean);
+  const assets = coverIds.length
+    ? await prisma.mediaAsset.findMany({
+        where: { id: { in: coverIds }, status: "ready" },
+        select: { id: true, ownerId: true, publicUrl: true, blurDataUrl: true, edit: true, width: true, height: true },
+      })
+    : [];
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  return rows.map((z) => {
+    const found = byId.get(coverId(z));
+    const asset = found && found.ownerId === z.ownerId ? found : undefined;
+    return {
+      title: z.title,
+      description: z.description?.trim() || null,
+      path: publicZinePath(z.owner.publicId, z.slug),
+      publishedAt: z.publishedAt?.toISOString() ?? null,
+      pageCount: z._count.pages,
+      cover: asset
+        ? {
+            imageUrl: asset.publicUrl,
+            blurDataUrl: asset.blurDataUrl,
+            edit: parsePhotoEdit(asset.edit),
+            dims: asset.width && asset.height ? { width: asset.width, height: asset.height } : null,
+          }
+        : null,
+    };
+  });
+}
