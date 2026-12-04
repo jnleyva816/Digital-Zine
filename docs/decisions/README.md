@@ -33,3 +33,4 @@ To add one: copy the shape of an existing file, take the next number, and add on
 - [0027](0027-darkroom-rollout.md) **Darkroom rollout**: semantic variables only, DESIGN.md proposals confirmed, 400 ms flip and turn
 - [0028](0028-darkroom-gated.md) **Darkroom gated**: dark variables apply only under `<html data-darkroom>` until every screen is migrated (amends 0027)
 - [0029](0029-original-fonts.md) **Original fonts**: Georgia, Inter/system sans, and system mono in the app; the DIG-148 fonts are reverted (amends 0024 and 0027 on fonts)
+- [0030](0030-zines-boards-redesign.md) **Zines and Boards redesign**: deleting a board moves its zines, optional photo delete, Update zine saves live, hand-rolled board drag

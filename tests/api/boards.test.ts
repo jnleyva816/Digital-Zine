@@ -1,13 +1,19 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
+import * as cleanup from "@/lib/storage/cleanup";
 import { GET as LIST, POST as CREATE } from "@/app/api/boards/route";
 import { DELETE, PATCH } from "@/app/api/boards/[id]/route";
 import { POST as REORDER } from "@/app/api/boards/reorder/route";
 import { createAsset, createBoard, createTestUser, createZineUsing, deleteTestUser, jsonRequest, params, resetRateLimits } from "./helpers";
 
 vi.mock("@/lib/auth/auth", () => ({ getAuthenticatedUser: vi.fn() }));
+vi.mock("@/lib/storage/cleanup", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/storage/cleanup")>()),
+  deleteStoredFiles: vi.fn(async () => {}),
+}));
 const mockedUser = vi.mocked(getAuthenticatedUser);
+const deleteStoredFiles = vi.mocked(cleanup.deleteStoredFiles);
 
 type User = Awaited<ReturnType<typeof createTestUser>>;
 let me: User;
@@ -170,18 +176,116 @@ describe("PATCH /api/boards/[id]", () => {
 });
 
 describe("DELETE /api/boards/[id]", () => {
-  it("is refused with 409 while a zine is built from the board, and names the zine", async () => {
+  it("needs a board to move the zines to while a zine is built from the board (400), and changes nothing", async () => {
     const board = await createBoard(me.id, "Trip", 0);
     await createBoard(me.id, "Other", 1);
     const photo = await createAsset(me.id, 0, "a.jpg", board.id);
     await createZineUsing(me.id, photo.id, "Harbor Notes", board.id);
 
-    const res = await remove(board.id);
-    expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({
-      error: "“Harbor Notes” is built from this board. Delete that zine or move it to another board first.",
-    });
+    for (const body of [undefined, { deletePhotos: true }]) {
+      const res = await remove(board.id, body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: "Choose a board to move this board's zines to." });
+    }
     expect(await prisma.board.count({ where: { id: board.id } })).toBe(1);
+    expect(await prisma.mediaAsset.count({ where: { id: photo.id } })).toBe(1);
+  });
+
+  it("moves the zines built from the board to the target board with their pages (DIG-134)", async () => {
+    const gone = await createBoard(me.id, "Gone", 0);
+    const keep = await createBoard(me.id, "Keep", 1);
+    const photo = await createAsset(me.id, 0, "a.jpg", gone.id);
+    const zine = await createZineUsing(me.id, photo.id, "Harbor Notes", gone.id);
+
+    const res = await remove(gone.id, { moveToBoardId: keep.id });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, movedPhotos: 1, movedZines: 1 });
+    const moved = await prisma.zine.findUniqueOrThrow({ where: { id: zine.id }, include: { pages: true } });
+    expect(moved.boardId).toBe(keep.id);
+    expect(moved.pages.map((p) => (p.content as { assetId: string }).assetId)).toEqual([photo.id]);
+    expect((await prisma.mediaAsset.findUniqueOrThrow({ where: { id: photo.id } })).boardId).toBe(keep.id);
+  });
+
+  it("rejects a deletePhotos that is not true or false with 400", async () => {
+    const board = await createBoard(me.id, "Trip", 0);
+    await createBoard(me.id, "Other", 1);
+    expect((await remove(board.id, { deletePhotos: "yes" })).status).toBe(400);
+  });
+
+  it("deletes the photos and their stored files without asking for a board when no zine uses the board", async () => {
+    const gone = await createBoard(me.id, "Gone", 0);
+    await createBoard(me.id, "Keep", 1);
+    const photo = await createAsset(me.id, 0, "a.jpg", gone.id);
+    deleteStoredFiles.mockClear();
+
+    const res = await remove(gone.id, { deletePhotos: true });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, deletedPhotos: 1 });
+    expect(await prisma.mediaAsset.count({ where: { id: photo.id } })).toBe(0);
+    expect(await prisma.board.count({ where: { id: gone.id } })).toBe(0);
+    expect(deleteStoredFiles).toHaveBeenCalledWith(expect.arrayContaining([photo.storageKey]));
+  });
+
+  it("deletes the photos, removes their pages, renumbers what is left, and moves the zines", async () => {
+    const gone = await createBoard(me.id, "Gone", 0);
+    const keep = await createBoard(me.id, "Keep", 1);
+    const doomed = await createAsset(me.id, 0, "doomed.jpg", gone.id);
+    const survivor = await createAsset(me.id, 0, "survivor.jpg", keep.id);
+    const zine = await prisma.zine.create({
+      data: {
+        ownerId: me.id,
+        boardId: gone.id,
+        title: "Mixed",
+        slug: `mixed-${Date.now()}`,
+        published: true,
+        pages: {
+          create: [
+            { pageNumber: 1, content: { assetId: doomed.id, caption: "" } },
+            { pageNumber: 2, content: { assetId: survivor.id, caption: "stays" } },
+            { pageNumber: 3, content: { assetId: doomed.id, caption: "" } },
+          ],
+        },
+      },
+    });
+    const emptied = await prisma.zine.create({
+      data: {
+        ownerId: me.id,
+        boardId: gone.id,
+        title: "Only doomed",
+        slug: `emptied-${Date.now()}`,
+        published: true,
+        publishedAt: new Date(),
+        pages: { create: [{ pageNumber: 1, content: { assetId: doomed.id, caption: "" } }] },
+      },
+    });
+
+    const res = await remove(gone.id, { moveToBoardId: keep.id, deletePhotos: true });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, deletedPhotos: 1, movedZines: 2, removedPages: 3 });
+    expect(await prisma.mediaAsset.count({ where: { id: doomed.id } })).toBe(0);
+
+    const mixed = await prisma.zine.findUniqueOrThrow({ where: { id: zine.id }, include: { pages: true } });
+    expect(mixed.boardId).toBe(keep.id);
+    expect(mixed.published).toBe(true);
+    expect(mixed.pages.map((p) => [p.pageNumber, (p.content as { caption: string }).caption])).toEqual([[1, "stays"]]);
+
+    // A published zine with no pages left goes back to a draft, because publishing needs a page.
+    const empty = await prisma.zine.findUniqueOrThrow({ where: { id: emptied.id }, include: { pages: true } });
+    expect(empty.pages).toHaveLength(0);
+    expect(empty.published).toBe(false);
+    expect(empty.boardId).toBe(keep.id);
+  });
+
+  it("leaves another creator's zines and photos alone when deleting photos", async () => {
+    const gone = await createBoard(me.id, "Gone", 0);
+    await createBoard(me.id, "Keep", 1);
+    await createAsset(me.id, 0, "mine.jpg", gone.id);
+    const theirPhoto = await createAsset(other.id, 0, "theirs.jpg");
+    const theirZine = await createZineUsing(other.id, theirPhoto.id, "Theirs");
+
+    expect((await remove(gone.id, { deletePhotos: true })).status).toBe(200);
+    expect(await prisma.mediaAsset.count({ where: { id: theirPhoto.id } })).toBe(1);
+    expect(await prisma.zinePage.count({ where: { zineId: theirZine.id } })).toBe(1);
   });
 
   it("refuses to delete my only board with 409", async () => {
