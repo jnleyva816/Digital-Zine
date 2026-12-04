@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { auth } from "@/lib/auth/auth";
-import { SignInForm } from "@/components/SignInForm";
+import { SignInForm } from "@/components/auth/SignInForm";
 import { googleEnabled } from "@/lib/auth/google-config";
 
 export const metadata: Metadata = {

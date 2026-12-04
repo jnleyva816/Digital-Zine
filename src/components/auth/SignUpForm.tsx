@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, MailCheck } from "lucide-react";
 import { PASSWORD_MAX, PASSWORD_MIN, signupSchema } from "@/lib/auth/signup";
 import { useResendVerification } from "@/lib/auth/use-resend-verification";
-import { GoogleButton, OrDivider } from "@/components/GoogleButton";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-paper-300 bg-white px-4 py-2.5 text-sm text-ink-900 shadow-xs focus:border-vermilion-500 focus:outline-hidden focus:ring-2 focus:ring-vermilion-500/20";

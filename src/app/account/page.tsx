@@ -4,7 +4,7 @@ import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { isRecentSignIn } from "@/lib/auth/account-deletion";
 import { prisma } from "@/lib/prisma";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { DeleteAccountPanel } from "@/components/account/DeleteAccountPanel";
 import { ProfilePanel } from "@/components/account/ProfilePanel";
 

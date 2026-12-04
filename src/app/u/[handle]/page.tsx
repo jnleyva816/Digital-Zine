@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { profilePath } from "@/lib/profile/handles";
 import { shareImageUrl } from "@/lib/media/variant-urls";
 import { getPublicProfile, type PublicProfile } from "@/lib/profile/public-profile";

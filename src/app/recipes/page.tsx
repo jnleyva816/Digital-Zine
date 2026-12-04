@@ -4,7 +4,7 @@ import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { prisma } from "@/lib/prisma";
 import { listSavedRecipes } from "@/lib/fuji/recipes";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { RecipeLibrary } from "@/components/recipes/RecipeLibrary";
 
 export const metadata: Metadata = {

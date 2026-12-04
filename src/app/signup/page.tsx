@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
 import { googleEnabled } from "@/lib/auth/google-config";
-import { AuthCard } from "@/components/AuthCard";
-import { SignUpForm } from "@/components/SignUpForm";
+import { AuthCard } from "@/components/auth/AuthCard";
+import { SignUpForm } from "@/components/auth/SignUpForm";
 
 export const metadata: Metadata = {
   title: "Create your account",

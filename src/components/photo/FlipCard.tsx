@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { DEFAULT_EDIT, frameLayout, type PhotoEdit } from "@/lib/board/photo-edit";
 import { Camera, Maximize2, RotateCw, SlidersHorizontal } from "lucide-react";
-import { CameraBack, CopyRecipeButton, RecipeBack } from "@/components/FilmCard";
+import { CameraBack, CopyRecipeButton, RecipeBack } from "@/components/photo/FilmCard";
 import { shotOnLabel } from "@/lib/pdf/film-card";
 import type { ExifData, RecipeData } from "@/lib/zine/types";
 

@@ -13,8 +13,8 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { EditedPhoto } from "@/components/EditedPhoto";
-import { Windowed } from "@/components/Windowed";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
+import { Windowed } from "@/components/board/Windowed";
 import type { GridLayout } from "@/lib/board/board-layout";
 import { DEFAULT_EDIT, targetAspect } from "@/lib/board/photo-edit";
 import { photoMeta } from "./board-utils";

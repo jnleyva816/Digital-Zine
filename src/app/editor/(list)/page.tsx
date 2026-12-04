@@ -6,7 +6,7 @@ import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { prisma } from "@/lib/prisma";
 import { listBoards } from "@/lib/board/boards";
 import { withUserLock } from "@/lib/billing/usage";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { NewZineForm } from "@/components/editor/NewZineForm";
 import { NewZineSheet } from "@/components/editor/NewZineSheet";
 import { ZineList, type ZineCard } from "@/components/editor/ZineList";

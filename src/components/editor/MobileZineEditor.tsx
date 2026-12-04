@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Plus, RotateCw, Settings2, Trash2 } from "lucide-react";
-import { EditedPhoto } from "@/components/EditedPhoto";
-import { CameraBack, RecipeBack } from "@/components/FilmCard";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
+import { CameraBack, RecipeBack } from "@/components/photo/FilmCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { assetLabel } from "@/components/board/board-utils";
 import { DeleteZineDialog } from "./DeleteZineDialog";

@@ -2,7 +2,7 @@
 
 import { Fragment, isValidElement, useId, useMemo, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import Image from "next/image";
-import { EditedPhoto } from "@/components/EditedPhoto";
+import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { withSourceWidth } from "@/lib/media/variant-urls";
 import { frameLayout, type PhotoEdit } from "@/lib/board/photo-edit";
 import type { PdfPalette, PdfSettings } from "@/lib/pdf/pdf-settings";

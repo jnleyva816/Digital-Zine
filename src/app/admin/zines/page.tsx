@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { listAdminZines, type AdminZineFilter } from "@/lib/admin/admin-zines";
 import { prisma } from "@/lib/prisma";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader } from "@/components/layout/StudioHeader";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { ZineList } from "@/components/admin/ZineList";
 
