@@ -23,7 +23,11 @@ export type RateLimitRule =
   | "write"
   | "pdf"
   | "unlock-ip"
-  | "unlock-zine";
+  | "unlock-zine"
+  | "comment"
+  | "comment-read"
+  | "report"
+  | "block";
 
 export const RATE_LIMITS: Record<RateLimitRule, { limit: number; windowSeconds: number }> = {
   /** Failed sign-in tries per email address from one IP (DIG-37). */
@@ -65,6 +69,14 @@ export const RATE_LIMITS: Record<RateLimitRule, { limit: number; windowSeconds: 
   "unlock-ip": { limit: 10, windowSeconds: 15 * 60 },
   /** Wrong codes per private zine, from any IP, so guesses spread over many IPs are still capped. */
   "unlock-zine": { limit: 30, windowSeconds: 15 * 60 },
+  /** Comments posted per person (DIG-114). */
+  comment: { limit: 30, windowSeconds: 60 * 60 },
+  /** Pages of a zine's comments per client IP. */
+  "comment-read": { limit: 120, windowSeconds: 60 },
+  /** Comments reported per person. */
+  report: { limit: 20, windowSeconds: 60 * 60 },
+  /** Blocks and unblocks per person. */
+  block: { limit: 30, windowSeconds: 60 * 60 },
 };
 
 export const rateLimitKey = (rule: RateLimitRule, id: string) => `${rule}:${id}`;
@@ -127,6 +139,10 @@ const MESSAGES: Record<RateLimitRule, string> = {
   pdf: "You've reached the limit of 10 PDF exports an hour.",
   "unlock-ip": "Too many tries at the code.",
   "unlock-zine": "This zine has had too many wrong codes.",
+  comment: "You've reached the limit of 30 comments an hour.",
+  "comment-read": "Too many requests for comments.",
+  report: "You've reported too many comments.",
+  block: "You've blocked or unblocked too many people.",
 };
 
 /** "in 45 seconds", "in 1 minute", "in 30 minutes". */

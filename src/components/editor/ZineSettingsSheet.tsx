@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { EditorSheet, labelClass, textareaClass } from "./editor-sheets";
 import { PdfExport } from "./PdfExport";
+import { ZineCommentsToggle } from "./ZineCommentsToggle";
 import { ZineAccessPanel } from "./ZineAccessPanel";
 import { ZineBoardPicker } from "./ZineBoardPicker";
 import { ZINE_LIMITS } from "./editor-state";
@@ -130,6 +131,7 @@ export function ZineSettingsSheet({
             <p className="text-sm text-muted-foreground">Publish the zine to get its public page and PDF.</p>
           )}
           <ZineAccessPanel zineId={zine.id} initial={access} />
+          <ZineCommentsToggle zineId={zine.id} initial={props.commentsEnabled ?? true} />
         </div>
       )}
     </EditorSheet>

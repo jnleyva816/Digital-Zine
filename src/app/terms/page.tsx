@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="20 November 2026">
+    <LegalPage title="Terms" updated="4 December 2026">
       <p>These terms cover your use of Folio, a service for collecting photos on a private Vision Board and publishing them as zines. By creating an account you agree to them.</p>
 
       <h2>Your account</h2>
@@ -24,15 +24,17 @@ export default function TermsPage() {
         <li>You give us permission to store, resize, convert, and display it, only so we can run Folio for you. We make smaller copies and keep a full-resolution copy in AVIF.</li>
         <li>Only upload photos you took or have the right to use.</li>
         <li>Your Vision Board is private. A zine is public only after you publish it, and then anyone with the link can see its photos, captions, camera details, and any Fujifilm recipe you add to a card. Unpublish it to take it down.</li>
+        <li>Comments you post on a zine are public to its readers. You can delete your own comments, and a zine&apos;s creator can delete any comment on it or turn comments off.</li>
       </ul>
 
       <h2>What you must not do</h2>
       <ul>
         <li>Upload anything illegal, or that infringes someone else&apos;s rights, or that sexually exploits or endangers anyone.</li>
-        <li>Harass people, or publish other people&apos;s private information.</li>
+        <li>Harass people, or publish other people&apos;s private information, in zines or in comments.</li>
+        <li>Post spam, or use comments to advertise.</li>
         <li>Probe, overload, or break the service, or use it to attack others.</li>
       </ul>
-      <p>We can remove content or close accounts that break these rules.</p>
+      <p>Anyone signed in can report a comment, and anyone can block another account. We review reports and can remove content or close accounts that break these rules.</p>
 
       <h2>Plans and payment</h2>
       <ul>

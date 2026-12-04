@@ -75,6 +75,11 @@ model User {
   /// A short plain-text bio for the profile page (DIG-111).
   bio                  String?
   handles              UserHandle[]
+  comments             Comment[]
+  commentReports       CommentReport[]
+  /// DIG-114: people this user has blocked, and people who have blocked them.
+  blocking             Block[]                  @relation("Blocker")
+  blockedBy            Block[]                  @relation("Blocked")
 }
 
 /// Every handle a creator has used, current and old (DIG-111). The handle is the key, so claiming
@@ -251,28 +256,31 @@ model MediaAsset {
 }
 
 model Zine {
-  id          String     @id @default(cuid())
-  ownerId     String
-  owner       User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  id                String         @id @default(cuid())
+  ownerId           String
+  owner             User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// A board cannot be deleted while a zine links to it (DIG-25).
-  boardId     String
-  board       Board      @relation(fields: [boardId], references: [id], onDelete: NoAction)
-  title       String
-  description String?
-  slug        String
-  published   Boolean    @default(false)
-  publishedAt DateTime?
+  boardId           String
+  board             Board          @relation(fields: [boardId], references: [id], onDelete: NoAction)
+  title             String
+  description       String?
+  slug              String
+  published         Boolean        @default(false)
+  publishedAt       DateTime?
   /// How this zine's PDF looks (DIG-64), validated by `pdfSettingsSchema`. Null until the creator picks a style.
-  pdfSettings Json?      @db.JsonB
+  pdfSettings       Json?          @db.JsonB
   /// DIG-112: a private zine is published but readable only with the access code.
   visibility        ZineVisibility @default(public)
   /// bcrypt hash of the access code; the code itself is never stored. Null until one is set.
   accessCodeHash    String?
   /// Bumped when the code changes or the zine turns private, which ends every earlier unlock.
   accessCodeVersion Int            @default(0)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  pages       ZinePage[]
+  /// DIG-114: the owner can turn comments off. Existing comments stay hidden while they are off.
+  commentsEnabled   Boolean        @default(true)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  pages             ZinePage[]
+  comments          Comment[]
 
   /// A slug is unique per creator, not across the site (DIG-102).
   @@unique([ownerId, slug])
@@ -293,6 +301,52 @@ model ZinePage {
 
   @@unique([zineId, pageNumber])
   @@index([zineId, pageNumber])
+}
+
+/// DIG-114: a reader's comment on a published zine. Plain text only; React escapes it on render.
+/// Deleting the author's account or the zine deletes the comment.
+model Comment {
+  id        String          @id @default(cuid())
+  zineId    String
+  zine      Zine            @relation(fields: [zineId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime        @default(now())
+  reports   CommentReport[]
+
+  @@index([zineId, createdAt])
+  @@index([authorId])
+}
+
+/// DIG-114: one report per person per comment. Admins resolve them from the report queue.
+model CommentReport {
+  id         String    @id @default(cuid())
+  commentId  String
+  comment    Comment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String?
+  createdAt  DateTime  @default(now())
+  /// Set when an admin dismisses the report. Deleting the comment deletes its reports.
+  resolvedAt DateTime?
+
+  @@unique([commentId, reporterId])
+  @@index([resolvedAt, createdAt])
+  @@index([reporterId])
+}
+
+/// DIG-114: `blocker` blocked `blocked`. The blocked person cannot comment on, like, or follow the
+/// blocker, and neither sees the other's comments.
+model Block {
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }
 
 /// DIG-28: fixed-window request counters, keyed like "write:<userId>" or "signin-ip:<ip>".
