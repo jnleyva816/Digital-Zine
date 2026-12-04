@@ -2,8 +2,8 @@
 #
 # Works from the main checkout and from a worktree made by scripts/worktree-new.sh: a worktree
 # borrows the main checkout's .env and uploads folder, so it runs against the same dev database
-# and photos. On NixOS every Node command runs inside `nix shell` with the Prisma engines
-# (scripts/nix-env.sh); elsewhere it runs as is.
+# and photos. On NixOS every Node command runs inside the repo's shell.nix (scripts/nix-run.sh);
+# elsewhere it runs as is.
 
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -17,11 +17,7 @@ RUN_DIR := .data
 PID_FILE := $(RUN_DIR)/dev-server.pid
 LOG_FILE := $(RUN_DIR)/dev-server.log
 
-ifneq ($(wildcard /etc/NIXOS),)
-NODE = source scripts/nix-env.sh && nix shell nixpkgs\#nodejs_22 nixpkgs\#openssl -c
-else
-NODE =
-endif
+NODE = scripts/nix-run.sh
 
 # Addresses the app builds (billing returns, share links) follow the port actually used, and a
 # worktree stores uploads where the main checkout does.

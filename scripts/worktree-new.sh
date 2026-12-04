@@ -56,10 +56,8 @@ if [ -z "${WORKTREE_NO_INSTALL:-}" ]; then
   # npm ci does not run prisma generate; without it the tests cannot create a PrismaClient.
   echo "Installing dependencies (npm ci, prisma generate)..."
   install='npm ci --no-audit --no-fund >/dev/null && npx prisma generate >/dev/null'
-  # shellcheck source=/dev/null
-  . "$wt/scripts/nix-env.sh"
-  if command -v npm >/dev/null; then (cd "$wt" && sh -c "$install")
-  else (cd "$wt" && nix shell nixpkgs#nodejs_22 nixpkgs#openssl -c sh -c "$install"); fi
+  # On NixOS through the worktree's shell.nix (AGENTS.md); elsewhere as is.
+  (cd "$wt" && scripts/nix-run.sh sh -c "$install")
 fi
 
 echo "Worktree: $wt"
