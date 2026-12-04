@@ -20,6 +20,7 @@ function zine(overrides: Partial<PublicZine> = {}): PublicZine {
     pages: [
       {
         pageNumber: 1,
+        assetId: "asset-1",
         name: null,
         imageUrl: "/api/media/users/u1/a/full.avif",
         shareImageUrl: "/api/media/users/u1/a/og.jpg",

@@ -35,3 +35,4 @@ To add one: copy the shape of an existing file, take the next number, and add on
 - [0029](0029-original-fonts.md) **Original fonts**: Georgia, Inter/system sans, and system mono in the app; the DIG-148 fonts are reverted (amends 0024 and 0027 on fonts)
 - [0030](0030-zines-boards-redesign.md) **Zines and Boards redesign**: deleting a board moves its zines, optional photo delete, Update zine saves live, hand-rolled board drag
 - [0031](0031-social-batch.md) **Social batch**: order of DIG-113 to DIG-118, 1,000-character comments, search timed on 100k zines
+- [0032](0032-likes.md) **Likes**: removed photos keep hidden likes, creators may like their own work, 120 an hour, a heart on each photo

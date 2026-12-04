@@ -27,7 +27,8 @@ export type RateLimitRule =
   | "comment"
   | "comment-read"
   | "report"
-  | "block";
+  | "block"
+  | "like";
 
 export const RATE_LIMITS: Record<RateLimitRule, { limit: number; windowSeconds: number }> = {
   /** Failed sign-in tries per email address from one IP (DIG-37). */
@@ -77,6 +78,8 @@ export const RATE_LIMITS: Record<RateLimitRule, { limit: number; windowSeconds: 
   report: { limit: 20, windowSeconds: 60 * 60 },
   /** Blocks and unblocks per person. */
   block: { limit: 30, windowSeconds: 60 * 60 },
+  /** Likes and unlikes per person, zines and photos together (DIG-113, decision 0032). */
+  like: { limit: 120, windowSeconds: 60 * 60 },
 };
 
 export const rateLimitKey = (rule: RateLimitRule, id: string) => `${rule}:${id}`;
@@ -143,6 +146,7 @@ const MESSAGES: Record<RateLimitRule, string> = {
   "comment-read": "Too many requests for comments.",
   report: "You've reported too many comments.",
   block: "You've blocked or unblocked too many people.",
+  like: "You've liked or unliked too many times this hour.",
 };
 
 /** "in 45 seconds", "in 1 minute", "in 30 minutes". */

@@ -80,6 +80,8 @@ model User {
   /// DIG-114: people this user has blocked, and people who have blocked them.
   blocking             Block[]                  @relation("Blocker")
   blockedBy            Block[]                  @relation("Blocked")
+  zineLikes            ZineLike[]
+  photoLikes           PhotoLike[]
 }
 
 /// Every handle a creator has used, current and old (DIG-111). The handle is the key, so claiming
@@ -251,6 +253,8 @@ model MediaAsset {
   updatedAt       DateTime        @updatedAt
   placement       BoardPlacement?
 
+  photoLikes PhotoLike[]
+
   @@index([ownerId, sortOrder])
   @@index([boardId, sortOrder])
 }
@@ -281,6 +285,8 @@ model Zine {
   updatedAt         DateTime       @updatedAt
   pages             ZinePage[]
   comments          Comment[]
+  likes             ZineLike[]
+  photoLikes        PhotoLike[]
 
   /// A slug is unique per creator, not across the site (DIG-102).
   @@unique([ownerId, slug])
@@ -347,6 +353,36 @@ model Block {
 
   @@id([blockerId, blockedId])
   @@index([blockedId])
+}
+
+/// DIG-113: one like per person per zine. The primary key makes liking idempotent, and counts are
+/// read with COUNT, so concurrent likes stay correct.
+model ZineLike {
+  zineId    String
+  zine      Zine     @relation(fields: [zineId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([zineId, userId])
+  @@index([userId])
+}
+
+/// DIG-113: one like per person per photo within a zine. Keyed to zine + asset, not the page row,
+/// because an editor save recreates the pages. A like on a photo later removed from the zine is
+/// kept, hidden, and shows again if the photo comes back (decision 0032).
+model PhotoLike {
+  zineId    String
+  zine      Zine       @relation(fields: [zineId], references: [id], onDelete: Cascade)
+  assetId   String
+  asset     MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@id([zineId, assetId, userId])
+  @@index([assetId])
+  @@index([userId])
 }
 
 /// DIG-28: fixed-window request counters, keyed like "write:<userId>" or "signin-ip:<ip>".

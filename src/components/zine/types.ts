@@ -4,6 +4,8 @@ import type { ExifData, RecipeData } from "@/lib/zine/types";
 /** One page of a public zine, as the page already renders it. The full-screen view adds no fetch (DIG-49). */
 export interface ZinePageData {
   pageNumber: number;
+  /** The photo's asset, which a photo like is keyed to (DIG-113). */
+  assetId?: string;
   imageUrl: string;
   name?: string | null;
   edit?: PhotoEdit | null;
