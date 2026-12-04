@@ -55,7 +55,8 @@ for (const width of [360, 390]) {
         await trigger.tap();
         const menu = page.getByRole("menu");
         await expect(menu.getByRole("menuitem")).toHaveText(["Rename", "Move up", "Move down"]);
-        expect(await small(page)).toEqual([]);
+        // The menu opens from 95% scale; measure once it has settled.
+        await expect.poll(() => small(page)).toEqual([]);
         await noSideways(page);
         await page.keyboard.press("Escape");
         await expect(menu).toHaveCount(0);
@@ -74,7 +75,7 @@ for (const width of [360, 390]) {
         await page.getByRole("button", { name: "New board" }).tap();
         const dialog = page.getByRole("dialog", { name: "New board" });
         await dialog.getByLabel("New board name").fill("Harbor");
-        expect(await small(page)).toEqual([]);
+        await expect.poll(() => small(page)).toEqual([]);
         await dialog.getByRole("button", { name: "Create board" }).tap();
         await expect(dialog).toHaveCount(0);
         await expect(rows(page)).toHaveCount(2);
