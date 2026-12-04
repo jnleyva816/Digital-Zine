@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { EditedPhoto } from "@/components/photo/EditedPhoto";
 import { DEFAULT_EDIT, frameLayout, type PhotoEdit } from "@/lib/board/photo-edit";
 import { Camera, Maximize2, RotateCw, SlidersHorizontal } from "lucide-react";
@@ -28,6 +28,8 @@ export interface FlipCardProps {
   defaultFlipped?: boolean;
   /** Shows a button that opens the photo full screen (DIG-49); called with this card's element. */
   onOpenFullScreen?: (card: HTMLElement) => void;
+  /** A control over the photo's lower right, above the full-screen button, hidden while flipped (the like, DIG-113). */
+  photoAction?: ReactNode;
 }
 
 export function FlipCard({
@@ -46,6 +48,7 @@ export function FlipCard({
   priority = false,
   defaultFlipped = false,
   onOpenFullScreen,
+  photoAction,
 }: FlipCardProps) {
   const articleRef = useRef<HTMLElement>(null);
   const [flipped, setFlipped] = useState(flipEnabled ? defaultFlipped : false);
@@ -67,7 +70,7 @@ export function FlipCard({
       data-testid={`zine-flip-card-${pageNumber}`}
       data-flip-enabled={flipEnabled ? "true" : "false"}
       data-flipped={isFlipped ? "true" : "false"}
-      className="relative w-full"
+      className="group relative w-full"
     >
       <div
         onClick={handleToggle}
@@ -148,6 +151,13 @@ export function FlipCard({
         </button>
       ) : null}
       {isFlipped && showRecipePrimary && recipe ? <CopyRecipeButton recipe={recipe} /> : null}
+
+      {/* Stacked in the column the caption keeps clear for the full-screen button. */}
+      {photoAction && !isFlipped ? (
+        <div className={`absolute right-3 z-10 sm:right-4 ${onOpenFullScreen ? "bottom-16 sm:bottom-[4.25rem]" : "bottom-3 sm:bottom-4"}`}>
+          {photoAction}
+        </div>
+      ) : null}
 
       {/* Beside the card, so pressing this does not flip it. */}
       {onOpenFullScreen && !isFlipped ? (

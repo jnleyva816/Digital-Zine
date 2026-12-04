@@ -8,7 +8,9 @@ import { pageHash, parsePageHash } from "@/lib/board/lightbox-hash";
 import { READING_VIEW_KEY, parseReadingView, withReadingView, type ReadingView } from "@/lib/zine/reading-view";
 import { withViewTransition } from "@/lib/board/view-transition";
 import { BookReader } from "./BookReader";
+import { LikeButton, type LikeViewer } from "./LikeButton";
 import { PhotoLightbox } from "./PhotoLightbox";
+import type { LikeState } from "@/lib/social/likes";
 import type { ZinePageData } from "./types";
 
 export type { ZinePageData } from "./types";
@@ -18,7 +20,16 @@ export type { ZinePageData } from "./types";
  * the server like before; this only adds what opens a photo. The page is in the address bar while
  * the view is open (`#page-3`), so a shared link opens that photo and Back closes it.
  */
-export function ZinePages({ pages }: { pages: ZinePageData[] }) {
+/** What the photo hearts need (DIG-113). Left out, the pages show no hearts. */
+export interface PhotoLikes {
+  endpoint: string;
+  signInHref: string;
+  viewer: LikeViewer;
+  /** Keyed by asset ID. */
+  photos: Record<string, LikeState>;
+}
+
+export function ZinePages({ pages, likes }: { pages: ZinePageData[]; likes?: PhotoLikes }) {
   const total = pages.length;
   const [openPage, setOpenPage] = useState<number | null>(null);
   /** True when opening added a history entry, so closing should step back over it. */
@@ -129,8 +140,32 @@ export function ZinePages({ pages }: { pages: ZinePageData[] }) {
       recipe={page.recipe}
       priority={priority}
       onOpenFullScreen={(element) => open(page.pageNumber, element)}
+      photoAction={photoLike(page)}
     />
   );
+
+  function photoLike(page: ZinePageData) {
+    if (!likes || page.kind !== "photo" || !page.assetId) return undefined;
+    const initial = likes.photos[page.assetId] ?? { count: 0, liked: false };
+    // A heart nobody has pressed waits for hover or focus where there is a mouse; on touch it always shows.
+    const quiet = initial.count === 0 && !initial.liked;
+    return (
+      <LikeButton
+        variant="photo"
+        endpoint={likes.endpoint}
+        assetId={page.assetId}
+        label={`Like photo ${page.pageNumber}`}
+        viewer={likes.viewer}
+        initial={initial}
+        signInHref={likes.signInHref}
+        className={
+          quiet
+            ? "transition-opacity duration-200 ease-paper [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100"
+            : undefined
+        }
+      />
+    );
+  }
 
   return (
     <>

@@ -3,7 +3,7 @@
 Constraints the code does not make obvious. Extend these modules; do not rewrite them unless a bug blocks the ticket.
 
 ## Folders (DIG-153)
-`billing/` plans, Stripe, limits, usage. `admin/` admin panel logic. `auth/` sign-in, sign-up, sessions, password reset, account deletion. `board/` boards, layout, pan-zoom, photo edit. `pdf/` PDF export, fonts, `pdf-templates/`. `fuji/` recipes and maker notes. `zine/` public zines, access, shared types. `profile/` handles and profiles. `site/` SEO, brand, CSP, headers, image loader. `social/` comments and blocks. `infra/` email, rate limit, request origin. `media/` and `storage/` are unchanged. `env.ts`, `prisma.ts`, `utils.ts`, and `relative-time.ts` (list dates, no domain) stay at the top. Tests sit next to their source. Import with `@/lib/<folder>/<file>`.
+`billing/` plans, Stripe, limits, usage. `admin/` admin panel logic. `auth/` sign-in, sign-up, sessions, password reset, account deletion. `board/` boards, layout, pan-zoom, photo edit. `pdf/` PDF export, fonts, `pdf-templates/`. `fuji/` recipes and maker notes. `zine/` public zines, access, shared types. `profile/` handles and profiles. `site/` SEO, brand, CSP, headers, image loader. `social/` comments, blocks, likes. `infra/` email, rate limit, request origin. `media/` and `storage/` are unchanged. `env.ts`, `prisma.ts`, `utils.ts`, and `relative-time.ts` (list dates, no domain) stay at the top. Tests sit next to their source. Import with `@/lib/<folder>/<file>`.
 
 ## Media and photos
 - The worker starts from `src/instrumentation-node.ts`, which `src/instrumentation.ts` imports only when `NEXT_RUNTIME === "nodejs"`. Importing Node-only code (sharp, pg-boss) straight from `instrumentation.ts` breaks `next dev`. pg-boss keeps its tables in the `pgboss` schema.
@@ -39,8 +39,8 @@ Constraints the code does not make obvious. Extend these modules; do not rewrite
 - `csp.ts` `buildCsp`: a new external origin (analytics, fonts, a CDN) must be added here or its page breaks. Schema files that reach the browser import `@/lib/zod-setup` (Zod `jitless`), because Zod's eval probe violates the CSP.
 - `structured-data.ts` builds JSON-LD from public fields only; `serializeJsonLd` escapes `<`, `>`, `&`. Every absolute address comes from `site.ts`. Private paths and `AI_TRAINING_CRAWLERS` are in `seo.ts`.
 
-## Social (DIG-114)
-- Comment routes sit under `/z/<owner>/<slug>/comments` so the unlock cookie reaches them. Likes and follows must check `isBlockedEitherWay`.
+## Social (DIG-113, 114)
+- Comment and like routes sit under `/z/<owner>/<slug>/` so the unlock cookie reaches them. Likes, follows: check `isBlockedEitherWay`.
 
 ## Board
 - `board-pages.ts` `BOARD_ORDER` pages the board (ties broken by id).

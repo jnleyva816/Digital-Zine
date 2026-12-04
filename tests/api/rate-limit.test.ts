@@ -86,6 +86,7 @@ describe("the decided limits (DIG-28)", () => {
       "comment-read": { limit: 120, windowSeconds: 60 },
       report: { limit: 20, windowSeconds: 3600 },
       block: { limit: 30, windowSeconds: 3600 },
+      like: { limit: 120, windowSeconds: 3600 },
     });
   });
 });

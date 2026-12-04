@@ -37,6 +37,8 @@ export function shareDescription({
 
 export interface PublicZinePage {
   pageNumber: number;
+  /** The page's photo; a photo like is keyed to it (DIG-113). */
+  assetId: string;
   /** The creator's name for the photo, or null. Never the camera's file name (DIG-34). */
   name: string | null;
   imageUrl: string;
@@ -132,6 +134,7 @@ async function loadPublicZine(owner: string, slug: string): Promise<PublicZine |
     if (!asset) return;
     pages.push({
       pageNumber: pages.length + 1,
+      assetId: asset.id,
       name: asset.name?.trim() || null,
       imageUrl: asset.publicUrl,
       shareImageUrl: shareImageUrl(asset.publicUrl),
