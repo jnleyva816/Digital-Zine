@@ -81,6 +81,11 @@ describe("the decided limits (DIG-28)", () => {
       pdf: { limit: 10, windowSeconds: 3600 },
       "unlock-ip": { limit: 10, windowSeconds: 900 },
       "unlock-zine": { limit: 30, windowSeconds: 900 },
+      // DIG-114: comments, reports, and blocks per person; comment pages per IP.
+      comment: { limit: 30, windowSeconds: 3600 },
+      "comment-read": { limit: 120, windowSeconds: 60 },
+      report: { limit: 20, windowSeconds: 3600 },
+      block: { limit: 30, windowSeconds: 3600 },
     });
   });
 });

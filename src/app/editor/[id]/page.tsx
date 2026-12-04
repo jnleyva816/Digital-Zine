@@ -85,6 +85,7 @@ export default async function ZineEditorPage({
           authorName={user.name?.trim() || null}
           pdfSettings={parsePdfSettings(zine.pdfSettings)}
           access={{ visibility: zine.visibility, hasAccessCode: zine.accessCodeHash !== null }}
+          commentsEnabled={zine.commentsEnabled}
         />
       </main>
     </>

@@ -4,6 +4,10 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { UnlockZineForm } from "@/components/zine/UnlockZineForm";
+import { ZineComments, type CommentViewer } from "@/components/zine/ZineComments";
+import { getAuthenticatedUser } from "@/lib/auth/auth";
+import { prisma } from "@/lib/prisma";
+import { listComments, type CommentPage } from "@/lib/social/comments";
 import { ZinePages } from "@/components/zine/ZinePages";
 import { profilePath } from "@/lib/profile/handles";
 import { getPublicZine, shareDescription, type PublicZine } from "@/lib/zine/public-zine";
@@ -81,6 +85,7 @@ export default async function PublicZinePage({ params }: Props) {
   if (!zine) notFound();
   if (!(await readerMaySee(zine))) return <PrivateZineGate owner={zine.owner} slug={zine.slug} />;
 
+  const comments = await commentsFor(zine);
   const total = zine.pages.length;
   const anyFlip = zine.pages.some((p) => p.flipEnabled);
 
@@ -153,6 +158,16 @@ export default async function PublicZinePage({ params }: Props) {
             }))}
           />
         )}
+
+        {comments ? (
+          <ZineComments
+            owner={zine.owner}
+            slug={zine.slug}
+            signInHref={`/signin?callbackUrl=${encodeURIComponent(publicZinePath(zine.owner, zine.slug))}`}
+            viewer={comments.viewer}
+            initial={comments.page}
+          />
+        ) : null}
       </main>
 
       <footer className="border-t border-paper-300 py-6 text-center font-mono text-xs uppercase tracking-[0.2em] text-ink-500">
@@ -160,6 +175,21 @@ export default async function PublicZinePage({ params }: Props) {
       </footer>
     </div>
   );
+}
+
+/**
+ * The first page of comments and who is reading (DIG-114). Read outside the cached zine, because
+ * both depend on the reader. Only called once the reader may see the zine.
+ */
+async function commentsFor(zine: PublicZine): Promise<{ viewer: CommentViewer; page: CommentPage } | null> {
+  const [row, user] = await Promise.all([
+    prisma.zine.findUnique({ where: { id: zine.id }, select: { id: true, ownerId: true, commentsEnabled: true } }),
+    getAuthenticatedUser(),
+  ]);
+  if (!row) return null;
+  const account = user ? await prisma.user.findUnique({ where: { id: user.id }, select: { emailVerifiedAt: true } }) : null;
+  const viewer: CommentViewer = !user ? { state: "signed-out" } : account?.emailVerifiedAt ? { state: "verified" } : { state: "unverified" };
+  return { viewer, page: await listComments(row, user?.id ?? null, null) };
 }
 
 /** What a reader sees before entering a private zine's code: nothing about the zine itself. */

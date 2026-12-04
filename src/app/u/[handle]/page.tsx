@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { EditedPhoto } from "@/components/photo/EditedPhoto";
+import { BlockButton } from "@/components/social/BlockButton";
+import { getAuthenticatedUser } from "@/lib/auth/auth";
+import { prisma } from "@/lib/prisma";
 import { profilePath } from "@/lib/profile/handles";
 import { shareImageUrl } from "@/lib/media/variant-urls";
 import { getPublicProfile, type PublicProfile } from "@/lib/profile/public-profile";
@@ -53,8 +56,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
+/** A signed-in visitor who is not the creator can block them (DIG-114). Null when the button does not apply. */
+async function blockState(handle: string): Promise<{ publicId: string; blocked: boolean } | null> {
+  const viewer = await getAuthenticatedUser();
+  if (!viewer) return null;
+  const creator = await prisma.user.findUnique({ where: { handle }, select: { id: true, publicId: true } });
+  if (!creator || creator.id === viewer.id) return null;
+  const row = await prisma.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: creator.id } }, select: { createdAt: true } });
+  return { publicId: creator.publicId, blocked: row !== null };
+}
+
 export default async function ProfilePage({ params }: Props) {
   const profile = await load(params);
+  const block = await blockState(profile.handle);
 
   return (
     <div className="min-h-screen bg-paper-100">
@@ -70,6 +84,11 @@ export default async function ProfilePage({ params }: Props) {
           {profile.name ? <p className="mt-1 font-mono text-sm text-ink-500">@{profile.handle}</p> : null}
           {profile.bio ? (
             <p className="mt-4 whitespace-pre-line wrap-break-word font-serif text-lg leading-relaxed text-ink-800">{profile.bio}</p>
+          ) : null}
+          {block ? (
+            <div className="mt-4">
+              <BlockButton publicId={block.publicId} name={displayName(profile)} initialBlocked={block.blocked} />
+            </div>
           ) : null}
         </div>
 

@@ -5,6 +5,7 @@ const SECTIONS = [
   { key: "users", href: "/admin", label: "Users" },
   { key: "zines", href: "/admin/zines", label: "Zines" },
   { key: "subscriptions", href: "/admin/subscriptions", label: "Subscriptions" },
+  { key: "reports", href: "/admin/reports", label: "Reports" },
 ] as const;
 
 export type AdminSection = (typeof SECTIONS)[number]["key"];

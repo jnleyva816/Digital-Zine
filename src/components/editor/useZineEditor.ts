@@ -38,6 +38,8 @@ export interface ZineEditorProps {
   pdfSettings?: PdfSettings | null;
   /** Public, or private with a code (DIG-112). */
   access?: ZineAccess;
+  /** Whether readers can comment (DIG-114). */
+  commentsEnabled?: boolean;
 }
 
 export const LEAVE_MESSAGE = "You have unsaved changes. Leave without saving?";
