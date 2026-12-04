@@ -3,19 +3,14 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Upload } from "lucide-react";
-import { flowElement, transitionBoard } from "@/lib/board/board-transition";
-import type { FoundRecipe } from "@/lib/fuji/fuji-makernote";
 import { GRID_LAYOUTS, type BoardNote, type BoardViewPrefs, type GridLayout, type Placement } from "@/lib/board/board-layout";
-import type { RecipeData } from "@/lib/zine/types";
 import { BoardStrip, type StripCardLook } from "./BoardStrip";
-import { BoardBar, type BuiltView } from "./BoardBar";
+import { AssetEditors } from "./AssetEditors";
+import { BoardBar } from "./BoardBar";
 import { FreeformBoard } from "./FreeformBoard";
 import { assetLabel } from "./board-utils";
 import { StorageMeter } from "./StorageMeter";
-import { PhotoEditor } from "./PhotoEditor";
-import type { PhotoEdit } from "@/lib/board/photo-edit";
 import type { SavedRecipe } from "@/lib/fuji/recipe-library";
-import { RecipeEditor } from "./RecipeEditor";
 import { LoadMore } from "./LoadMore";
 import { MobileCard } from "./MobileCard";
 import { MobileStrip, type MobileStripLook } from "./MobileStrip";
@@ -23,14 +18,16 @@ import { PhotoSheet } from "./PhotoSheet";
 import { PhotoCard } from "./PhotoCard";
 import { UploadDropzone } from "./UploadDropzone";
 import { UploadList } from "./UploadList";
+import { useAssetActions } from "./useAssetActions";
 import { useBoardLayout } from "./useBoardLayout";
 import { useBoardPaging } from "./useBoardPaging";
 import { useMasonry } from "./useMasonry";
 import { useBoardReorder } from "./useBoardReorder";
+import { GRID_LAYOUT_NAMES, useBoardView } from "./useBoardView";
 import { useLongPressReorder } from "./useLongPressReorder";
 import { useProcessingPoll } from "./useProcessingPoll";
 import { useUploadQueue } from "./useUploadQueue";
-import { ACCEPTED_IMAGE_TYPES, readApiError, toBoardAsset, type BoardAsset } from "./types";
+import { ACCEPTED_IMAGE_TYPES, readApiError, type BoardAsset } from "./types";
 
 export interface VisionBoardProps {
   /** The board on screen (DIG-25). Uploads land here. */
@@ -60,10 +57,6 @@ export interface VisionBoardProps {
   savedRecipes?: SavedRecipe[];
 }
 
-const GRID_LAYOUT_NAMES: Record<GridLayout, string> = { masonry: "Masonry", even: "Even", feature: "Feature" };
-const VIEW_NAMES: Record<BuiltView, string> = { free: "Free form", grid: "Grid", strip: "Strip" };
-const WIDE_SCREEN = "(min-width: 1024px)";
-const SMALL_SCREEN = "(max-width: 1023.98px)";
 const FILTERS = [
   { show: "all", label: "All", none: "" },
   { show: "recipes", label: "Recipes", none: "No photos with a recipe on this board." },
@@ -92,36 +85,18 @@ export function VisionBoard({
   initialCursor = null,
   initialTotal,
 }: VisionBoardProps) {
-  const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>(initialSavedRecipes);
   const [assets, setAssets] = useState<BoardAsset[]>(initialAssets);
   /** Placed photos, and ones picked from the tray, that the paged list has not reached yet. */
   const [extras, setExtras] = useState<BoardAsset[]>(placedAssets);
   const [boardName, setBoardName] = useState(initialName);
-  /** Null until the browser has said how wide the screen is. */
-  const [wide, setWide] = useState<boolean | null>(null);
-  /** The phone's board (DIG-93). */
-  const [compact, setCompact] = useState(false);
-  const [mouse, setMouse] = useState(false);
   const [show, setShow] = useState<Show>("all");
   const [sheetId, setSheetId] = useState<string | null>(null);
-  const [chosenView, setChosenView] = useState(viewPrefs);
-  /** The photo last focused, and the one a view opens at because it was. */
-  const focusedId = useRef<string | null>(null);
-  const [startAt, setStartAt] = useState<string | null>(null);
   const layout = useBoardLayout(boardId, initialPlacements, initialNotes, () => setBoardError("This board was changed somewhere else, so its layout was reloaded."));
   const assetsRef = useRef(assets);
   assetsRef.current = assets;
   const [elsewhereBytes, setElsewhereBytes] = useState(otherBoardsBytes);
-  const [movingId, setMovingId] = useState<string | null>(null);
-  const [namingId, setNamingId] = useState<string | null>(null);
-  const [photoEditId, setPhotoEditId] = useState<string | null>(null);
-  /** Recipes read from a photo at upload, held until the creator names and saves one. */
-  const [foundRecipes, setFoundRecipes] = useState<Record<string, FoundRecipe>>({});
   const [announcement, setAnnouncement] = useState("");
   const [boardError, setBoardError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const usedBytes = elsewhereBytes + assets.reduce((sum, a) => sum + a.sizeBytes, 0);
@@ -142,62 +117,28 @@ export function VisionBoard({
     layout.forget(id);
   }
 
-  useEffect(() => {
-    const asked = new URLSearchParams(location.search).get("view");
-    if (asked === "free") setChosenView((v) => ({ ...v, wide: "free" }));
-    if (asked === "strip") setChosenView((v) => ({ ...v, wide: "strip", narrow: "strip" }));
-    if (asked === "grid") setChosenView((v) => ({ ...v, wide: "grid", narrow: "grid" }));
-    const query = typeof matchMedia === "function" ? matchMedia(WIDE_SCREEN) : null;
-    const update = () => {
-      setWide(query?.matches ?? false);
-      setCompact(query ? matchMedia(SMALL_SCREEN).matches : false);
-      setMouse(query ? matchMedia("(hover: hover) and (pointer: fine)").matches : false);
-    };
-    update();
-    query?.addEventListener("change", update);
-    return () => query?.removeEventListener("change", update);
-  }, []);
+  const actions = useAssetActions({
+    initialSavedRecipes,
+    otherBoards,
+    findAsset,
+    updateAsset,
+    dropAsset,
+    onRemoved: (asset, movedAway) => {
+      setTotal((t) => Math.max(0, t - 1));
+      // A moved photo still counts against the account's storage.
+      if (movedAway) setElsewhereBytes((bytes) => bytes + asset.sizeBytes);
+    },
+    announce: setAnnouncement,
+    setError: setBoardError,
+  });
+  const { busyId, setPhotoEditId, setEditingId } = actions;
 
-  useEffect(() => {
-    const onFocus = (e: FocusEvent) => {
-      const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-asset-id], [data-placed], [data-flow]") : null;
-      const id = el?.dataset.assetId ?? el?.dataset.placed ?? el?.dataset.flow;
-      if (id) focusedId.current = id;
-    };
-    document.addEventListener("focusin", onFocus);
-    return () => document.removeEventListener("focusin", onFocus);
-  }, []);
-
-  // Free form needs a wide screen.
-  const view: BuiltView | null = wide === null ? null : wide ? (chosenView.wide ?? "free") : (chosenView.narrow ?? "grid");
-
-  function chooseView(next: BuiltView) {
-    const prefs: BoardViewPrefs = wide ? { wide: next } : { narrow: next === "strip" ? "strip" : "grid" };
-    if (next !== view) {
-      const keep = focusedId.current && flowElement(focusedId.current) ? focusedId.current : null;
-      transitionBoard({
-        order: assets.map((a) => a.id),
-        update: () => {
-          setStartAt(keep);
-          setChosenView((v) => ({ ...v, ...prefs }));
-        },
-      });
-    }
-    const params = new URLSearchParams(location.search);
-    params.set("view", next);
-    history.replaceState(history.state, "", `${location.pathname}?${params}`);
-    setAnnouncement(`${VIEW_NAMES[next]} view`);
-    rememberView(prefs);
-  }
-
-  /** Remembering is a convenience: if it fails, the view still changed. */
-  function rememberView(viewPrefs: BoardViewPrefs) {
-    void fetch(`/api/boards/${encodeURIComponent(boardId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ viewPrefs }),
-    }).catch(() => undefined);
-  }
+  const { wide, compact, mouse, view, gridLayout, startAt, chooseView, chooseLayout } = useBoardView({
+    boardId,
+    viewPrefs,
+    order: () => assets.map((a) => a.id),
+    announce: setAnnouncement,
+  });
 
   async function renameBoard(name: string): Promise<string | null> {
     try {
@@ -258,12 +199,11 @@ export function VisionBoard({
     onUploaded: (asset, foundRecipe) => {
       setAssets((prev) => [...prev, asset]);
       setTotal((t) => t + 1);
-      if (foundRecipe) setFoundRecipes((prev) => ({ ...prev, [asset.id]: foundRecipe }));
+      if (foundRecipe) actions.rememberFound(asset.id, foundRecipe);
     },
     onFinished: setAnnouncement,
   });
 
-  const gridLayout = chosenView.gridLayout ?? "masonry";
   const masonry = useMasonry(view === "grid" && !compact && gridLayout === "masonry", assets);
 
   // The grid is as tall as the board, so the page scrolls to the photo, once the cards have their
@@ -276,12 +216,6 @@ export function VisionBoard({
     scrolledTo.current = startAt;
     document.querySelector(`li[data-asset-id="${CSS.escape(startAt)}"]`)?.scrollIntoView?.({ block: "center" });
   }, [view, gridPlaced, startAt]);
-
-  function chooseLayout(next: GridLayout) {
-    setChosenView((v) => ({ ...v, gridLayout: next }));
-    setAnnouncement(`${GRID_LAYOUT_NAMES[next]} layout`);
-    rememberView({ gridLayout: next });
-  }
 
   function gridColumns() {
     if ((gridLayout === "masonry" && !compact) || !masonry.list) return masonry.columns;
@@ -325,175 +259,6 @@ export function VisionBoard({
     if (heldAt >= 0) document.activeElement?.scrollIntoView?.({ block: "nearest" });
   }, [heldAt]);
 
-  async function retryProcessing(asset: BoardAsset) {
-    setBoardError(null);
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(asset.id)}/process`, { method: "POST" });
-      if (!res.ok) throw new Error(await readApiError(res, "Could not retry processing."));
-      const body = (await res.json()) as { asset: Parameters<typeof toBoardAsset>[0] };
-      const updated = toBoardAsset(body.asset);
-      updateAsset(asset.id, (a) => ({ ...a, ...updated, recipe: a.recipe }));
-    } catch (err) {
-      setBoardError(err instanceof Error ? err.message : "Could not retry processing.");
-    }
-  }
-  function forgetFound(id: string) {
-    setFoundRecipes((prev) => {
-      if (!(id in prev)) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-  }
-
-  async function saveRecipe(assetId: string, recipe: RecipeData | null): Promise<string | null> {
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(assetId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(recipe ? { kind: "recipe", recipe } : { kind: "photo", recipe: null }),
-      });
-      if (!res.ok) return await readApiError(res, "Could not save the recipe.");
-      const body = (await res.json()) as { asset: Parameters<typeof toBoardAsset>[0] };
-      const updated = toBoardAsset(body.asset);
-      updateAsset(assetId, () => updated);
-      forgetFound(assetId);
-      setEditingId(null);
-      setAnnouncement(recipe ? "Recipe saved." : "Recipe removed.");
-      return null;
-    } catch {
-      return "Could not reach the server. Check your connection and try again.";
-    }
-  }
-
-  /** Links a photo to a saved recipe, or unlinks it with null (DIG-24). */
-  async function linkRecipe(assetId: string, recipeId: string | null): Promise<string | null> {
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(assetId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipeId }),
-      });
-      if (!res.ok) return await readApiError(res, "Could not use the saved recipe.");
-      const updated = toBoardAsset(((await res.json()) as { asset: Parameters<typeof toBoardAsset>[0] }).asset);
-      updateAsset(assetId, (a) => ({ ...a, kind: updated.kind, recipe: updated.recipe, recipeId: updated.recipeId }));
-      setSavedRecipes((prev) =>
-        prev.map((r) => {
-          const before = byId.get(assetId)?.recipeId;
-          if (r.id === recipeId) return { ...r, photoCount: r.photoCount + 1 };
-          if (r.id === before) return { ...r, photoCount: Math.max(0, r.photoCount - 1) };
-          return r;
-        })
-      );
-      forgetFound(assetId);
-      setEditingId(null);
-      setAnnouncement(recipeId ? "Saved recipe used." : "Recipe unlinked. This photo keeps its own copy.");
-      return null;
-    } catch {
-      return "Could not reach the server. Check your connection and try again.";
-    }
-  }
-
-  /** Saves a photo's recipe to the library and links the photo to it (DIG-24). */
-  async function saveRecipeToLibrary(assetId: string, recipe: RecipeData): Promise<string | null> {
-    try {
-      const res = await fetch("/api/recipes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipe, linkAssetId: assetId }),
-      });
-      if (!res.ok) return await readApiError(res, "Could not save the recipe to your library.");
-      const { recipe: saved } = (await res.json()) as { recipe: SavedRecipe };
-      setSavedRecipes((prev) => [...prev, saved].sort((a, b) => a.recipe.name.localeCompare(b.recipe.name)));
-      updateAsset(assetId, (a) => ({ ...a, kind: "recipe", recipe: saved.recipe, recipeId: saved.id }));
-      setEditingId(null);
-      setAnnouncement(`“${saved.recipe.name}” saved to your recipes.`);
-      return null;
-    } catch {
-      return "Could not reach the server. Check your connection and try again.";
-    }
-  }
-
-  async function deleteAsset(asset: BoardAsset, index: number) {
-    setBusyId(asset.id);
-    setBoardError(null);
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(asset.id)}`, { method: "DELETE" });
-      if (!res.ok) throw new Error(await readApiError(res, "Could not delete the photo."));
-      dropAsset(asset.id);
-      setTotal((t) => Math.max(0, t - 1));
-      forgetFound(asset.id);
-      setAnnouncement(`${assetLabel(asset, index)} deleted.`);
-    } catch (err) {
-      setBoardError(err instanceof Error ? err.message : "Could not delete the photo.");
-    } finally {
-      setBusyId(null);
-      setConfirmDeleteId(null);
-    }
-  }
-
-  async function savePhotoEdit(asset: BoardAsset, edit: PhotoEdit | null): Promise<string | null> {
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(asset.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ edit }),
-      });
-      if (!res.ok) return await readApiError(res, "Could not save the edit.");
-      const body = (await res.json()) as { asset: Parameters<typeof toBoardAsset>[0] };
-      const updated = toBoardAsset(body.asset);
-      // The response may carry a size read for the first time, which crops need.
-      updateAsset(asset.id, (a) => ({ ...a, edit: updated.edit, width: updated.width, height: updated.height }));
-    } catch {
-      return "Could not reach the server. Check your connection and try again.";
-    }
-    setPhotoEditId(null);
-    setAnnouncement(edit ? "Photo edit saved." : "Photo edit reset.");
-    return null;
-  }
-
-  async function saveName(asset: BoardAsset, name: string | null): Promise<string | null> {
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(asset.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      if (!res.ok) return await readApiError(res, "Could not save the name.");
-    } catch {
-      return "Could not reach the server. Check your connection and try again.";
-    }
-    updateAsset(asset.id, (a) => ({ ...a, name }));
-    setNamingId(null);
-    setAnnouncement(name ? `Photo named “${name}”.` : "Photo name cleared.");
-    return null;
-  }
-
-  async function moveAsset(asset: BoardAsset, index: number, targetId: string): Promise<string | null> {
-    try {
-      const res = await fetch(`/api/assets/${encodeURIComponent(asset.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ boardId: targetId }),
-      });
-      if (!res.ok) return await readApiError(res, "Could not move the photo.");
-    } catch {
-      return "Could not reach the server. Check your connection and try again.";
-    }
-    const target = otherBoards.find((b) => b.id === targetId);
-    dropAsset(asset.id);
-    setTotal((t) => Math.max(0, t - 1));
-    setElsewhereBytes((bytes) => bytes + asset.sizeBytes);
-    forgetFound(asset.id);
-    setMovingId(null);
-    setAnnouncement(`${assetLabel(asset, index)} moved to ${target?.name ?? "another board"}.`);
-    return null;
-  }
-
-  const photoEditingIndex = assets.findIndex((a) => a.id === photoEditId);
-  const photoEditing = byId.get(photoEditId ?? "") ?? null;
-  const editingIndex = assets.findIndex((a) => a.id === editingId);
-  const editing = byId.get(editingId ?? "") ?? null;
   const problem = boardError ? (
     <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
       <span>{boardError}</span>
@@ -542,9 +307,9 @@ export function VisionBoard({
           onDragStart={() => reorder.setDrag(asset.id)}
           onDragEnd={stopDrag}
           onDragOverSide={(after) => dragOverSide(index, after)}
-          hasFoundRecipe={!asset.recipe && Boolean(foundRecipes[asset.id])}
+          hasFoundRecipe={actions.hasFoundRecipe(asset)}
           onMore={() => setSheetId(asset.id)}
-          onRetryProcessing={() => void retryProcessing(asset)}
+          onRetryProcessing={() => void actions.retryProcessing(asset)}
         />
       );
     return (
@@ -569,28 +334,28 @@ export function VisionBoard({
         onDragEnd={stopDrag}
         onDragOverSide={(after) => dragOverSide(index, after)}
         onMoveBy={(delta) => reorder.moveBy(index, delta)}
-        confirmingDelete={confirmDeleteId === asset.id}
+        confirmingDelete={actions.confirmDeleteId === asset.id}
         deleting={busy}
-        onAskDelete={() => setConfirmDeleteId(asset.id)}
-        onCancelDelete={() => setConfirmDeleteId(null)}
-        onDelete={() => void deleteAsset(asset, index)}
-        onRetryProcessing={() => void retryProcessing(asset)}
+        onAskDelete={() => actions.setConfirmDeleteId(asset.id)}
+        onCancelDelete={() => actions.setConfirmDeleteId(null)}
+        onDelete={() => void actions.deleteAsset(asset, index)}
+        onRetryProcessing={() => void actions.retryProcessing(asset)}
         onEditPhoto={() => setPhotoEditId(asset.id)}
         onEditRecipe={() => setEditingId(asset.id)}
-        hasFoundRecipe={!asset.recipe && Boolean(foundRecipes[asset.id])}
-        naming={namingId === asset.id}
+        hasFoundRecipe={actions.hasFoundRecipe(asset)}
+        naming={actions.namingId === asset.id}
         onToggleNaming={() => {
-          setMovingId(null);
-          setNamingId(namingId === asset.id ? null : asset.id);
+          actions.setMovingId(null);
+          actions.setNamingId(actions.namingId === asset.id ? null : asset.id);
         }}
-        onSaveName={(name) => saveName(asset, name)}
+        onSaveName={(name) => actions.saveName(asset, name)}
         otherBoards={otherBoards}
-        moving={movingId === asset.id}
+        moving={actions.movingId === asset.id}
         onToggleMoving={() => {
-          setNamingId(null);
-          setMovingId(movingId === asset.id ? null : asset.id);
+          actions.setNamingId(null);
+          actions.setMovingId(actions.movingId === asset.id ? null : asset.id);
         }}
-        onMoveToBoard={(targetId) => moveAsset(asset, index, targetId)}
+        onMoveToBoard={(targetId) => actions.moveAsset(asset, index, targetId)}
         usedIn={usedIn[asset.id] ?? []}
       />
     );
@@ -843,7 +608,7 @@ export function VisionBoard({
           index={sheetIndex}
           count={assets.length}
           canReorder={canReorder}
-          hasFoundRecipe={!sheetAsset.recipe && Boolean(foundRecipes[sheetAsset.id])}
+          hasFoundRecipe={actions.hasFoundRecipe(sheetAsset)}
           otherBoards={otherBoards}
           usedIn={usedIn[sheetAsset.id] ?? []}
           deleting={busyId === sheetAsset.id}
@@ -851,38 +616,13 @@ export function VisionBoard({
           onEditPhoto={() => setPhotoEditId(sheetAsset.id)}
           onEditRecipe={() => setEditingId(sheetAsset.id)}
           onMoveBy={(delta) => reorder.moveBy(sheetIndex, delta)}
-          onSaveName={(name) => saveName(sheetAsset, name)}
-          onMoveToBoard={(id) => moveAsset(sheetAsset, sheetIndex, id)}
-          onDelete={() => deleteAsset(sheetAsset, sheetIndex)}
+          onSaveName={(name) => actions.saveName(sheetAsset, name)}
+          onMoveToBoard={(id) => actions.moveAsset(sheetAsset, sheetIndex, id)}
+          onDelete={() => actions.deleteAsset(sheetAsset, sheetIndex)}
         />
       ) : null}
 
-      {photoEditing ? (
-        <PhotoEditor
-          open
-          label={assetLabel(photoEditing, photoEditingIndex)}
-          src={photoEditing.publicUrl}
-          blurDataUrl={photoEditing.blurDataUrl}
-          dims={photoEditing.width && photoEditing.height ? { width: photoEditing.width, height: photoEditing.height } : null}
-          initial={photoEditing.edit}
-          usedIn={usedIn[photoEditing.id] ?? []}
-          onClose={() => setPhotoEditId(null)}
-          onSave={(edit) => savePhotoEdit(photoEditing, edit)}
-        />
-      ) : null}
-
-      <RecipeEditor
-        open={editing !== null}
-        assetLabel={editing ? assetLabel(editing, editingIndex) : ""}
-        initial={editing?.recipe ?? null}
-        prefill={editing && !editing.recipe ? (foundRecipes[editing.id] ?? null) : null}
-        onClose={() => setEditingId(null)}
-        onSave={(recipe) => (editing ? saveRecipe(editing.id, recipe) : Promise.resolve(null))}
-        savedRecipes={savedRecipes}
-        linkedRecipeId={editing?.recipeId ?? null}
-        onLink={(recipeId) => (editing ? linkRecipe(editing.id, recipeId) : Promise.resolve(null))}
-        onSaveToLibrary={(recipe) => (editing ? saveRecipeToLibrary(editing.id, recipe) : Promise.resolve(null))}
-      />
+      <AssetEditors assets={assets} findAsset={findAsset} usedIn={usedIn} actions={actions} />
     </>
   );
 }
