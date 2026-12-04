@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Who is looking: the creator themself sees counts only. */
@@ -48,8 +49,6 @@ export function FollowButton({
   const [message, setMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
 
-  const control =
-    "inline-flex min-h-11 items-center justify-center rounded-none border px-4 text-sm font-medium transition-colors duration-200 ease-paper focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion-500";
 
   async function toggle() {
     if (viewer.state === "unverified") {
@@ -89,7 +88,7 @@ export function FollowButton({
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
       {viewer.state === "signed-out" ? (
-        <Link href={signInHref} aria-label={`Sign in to follow ${name}`} className={cn(control, "border-ink-900 bg-ink-900 text-paper-50 hover:bg-ink-800")}>
+        <Link href={signInHref} aria-label={`Sign in to follow ${name}`} className={buttonVariants()}>
           Follow
         </Link>
       ) : viewer.state === "self" ? null : (
@@ -99,13 +98,7 @@ export function FollowButton({
           aria-pressed={state.following}
           aria-busy={busy}
           onClick={toggle}
-          className={cn(
-            control,
-            state.following
-              ? "border-paper-300 bg-paper-50 text-ink-900 hover:border-ink-500"
-              : "border-ink-900 bg-ink-900 text-paper-50 hover:bg-ink-800",
-            busy && "cursor-progress"
-          )}
+          className={cn(buttonVariants({ variant: state.following ? "secondary" : "default" }), busy && "cursor-progress")}
         >
           {state.following ? "Following" : "Follow"}
         </button>

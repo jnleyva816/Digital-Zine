@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { StudioHeader } from "@/components/layout/StudioHeader";
+import { buttonVariants } from "@/components/ui/button";
 import { ZineCardGrid } from "@/components/zine/ZineCardGrid";
 import { getAuthenticatedUser } from "@/lib/auth/auth";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +46,7 @@ export default async function FollowingPage({ searchParams }: Props) {
 
         <div className="mt-8">
           {feed.zines.length === 0 ? (
-            <div className="border border-paper-300 bg-paper-50 p-6 text-center text-sm text-ink-700">
+            <div className="rounded-card border border-paper-300 bg-paper-50 p-6 text-center text-sm text-ink-700">
               {cursor ? (
                 <p>No older zines.</p>
               ) : (
@@ -65,7 +66,7 @@ export default async function FollowingPage({ searchParams }: Props) {
             {cursor ? (
               <Link
                 href="/following"
-                className="inline-flex min-h-11 items-center border border-paper-300 bg-paper-50 px-4 text-sm font-medium text-ink-900 hover:border-ink-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion-500"
+                className={buttonVariants({ variant: "secondary" })}
               >
                 Newest zines
               </Link>
@@ -73,7 +74,7 @@ export default async function FollowingPage({ searchParams }: Props) {
             {feed.nextCursor ? (
               <Link
                 href={`/following?cursor=${encodeURIComponent(feed.nextCursor)}`}
-                className="inline-flex min-h-11 items-center border border-paper-300 bg-paper-50 px-4 text-sm font-medium text-ink-900 hover:border-ink-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion-500"
+                className={buttonVariants({ variant: "secondary" })}
               >
                 Older zines
               </Link>
