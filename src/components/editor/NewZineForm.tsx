@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { readApiError } from "@/components/board/types";
 import { ZINE_LIMITS } from "./editor-state";
 
@@ -15,10 +16,13 @@ export function NewZineForm({
   boards,
   initialBoardId,
   limitReached,
+  framed = true,
 }: {
   boards: { id: string; name: string }[];
   initialBoardId?: string;
   limitReached: string | null;
+  /** False inside a sheet, which already has the title and the surface (DIG-159). */
+  framed?: boolean;
 }) {
   const router = useRouter();
   const id = useId();
@@ -62,7 +66,7 @@ export function NewZineForm({
         <p className="mt-1 text-sm text-ink-700">{limitReached}</p>
         <Link
           href="/billing"
-          className="mt-3 inline-flex rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-paper-50 shadow-xs transition hover:bg-ink-800"
+          className={`${buttonVariants()} mt-3`}
         >
           Upgrade to Pro
         </Link>
@@ -71,9 +75,9 @@ export function NewZineForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-2xl border border-paper-300 bg-white p-5 shadow-xs">
-      <h2 className="font-serif text-lg font-bold text-ink-900">Start a new zine</h2>
-      <p id={`${id}-hint`} className="mt-1 text-xs text-ink-500">
+    <form onSubmit={handleSubmit} noValidate className={framed ? "rounded-2xl border border-paper-300 bg-white p-5 shadow-xs" : ""}>
+      {framed ? <h2 className="font-serif text-lg font-bold text-ink-900">Start a new zine</h2> : null}
+      <p id={`${id}-hint`} className={`${framed ? "mt-1" : ""} text-xs text-ink-500`}>
         A new zine starts with up to 8 photos from the board you pick. You can change the pages in the editor.
       </p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -87,7 +91,7 @@ export function NewZineForm({
             maxLength={ZINE_LIMITS.title}
             aria-describedby={`${id}-hint`}
             onChange={(e) => setTitle(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-paper-300 bg-white px-3.5 py-2 text-sm text-ink-900 shadow-xs focus:border-vermilion-500 focus:outline-hidden focus:ring-2 focus:ring-vermilion-500/20"
+            className="mt-1.5 h-11 w-full rounded-control border border-input bg-card px-3 text-base text-foreground aria-invalid:border-destructive"
           />
         </div>
         <div className="sm:w-48">
@@ -98,7 +102,7 @@ export function NewZineForm({
             id={`${id}-board`}
             value={boardId}
             onChange={(e) => setBoardId(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-paper-300 bg-white px-3 py-2 text-sm text-ink-900 shadow-xs focus:border-vermilion-500 focus:outline-hidden focus:ring-2 focus:ring-vermilion-500/20"
+            className="mt-1.5 h-11 w-full rounded-control border border-input bg-card px-3 text-base text-foreground aria-invalid:border-destructive"
           >
             {boards.map((b) => (
               <option key={b.id} value={b.id}>
@@ -111,7 +115,7 @@ export function NewZineForm({
           type="submit"
           disabled={creating}
           aria-busy={creating}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-paper-50 shadow-xs transition hover:bg-ink-800 disabled:opacity-60"
+          className={buttonVariants()}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           {creating ? "Creating…" : "Create zine"}
