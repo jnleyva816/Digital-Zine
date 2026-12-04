@@ -82,6 +82,8 @@ model User {
   blockedBy            Block[]                  @relation("Blocked")
   zineLikes            ZineLike[]
   photoLikes           PhotoLike[]
+  following            Follow[]                 @relation("Follower")
+  followers            Follow[]                 @relation("Followed")
 }
 
 /// Every handle a creator has used, current and old (DIG-111). The handle is the key, so claiming
@@ -383,6 +385,19 @@ model PhotoLike {
   @@id([zineId, assetId, userId])
   @@index([assetId])
   @@index([userId])
+}
+
+/// DIG-115: `follower` follows `followed`. The primary key makes following idempotent. A block
+/// either way deletes the follows both ways, and no one can follow across a block.
+model Follow {
+  followerId String
+  follower   User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followedId String
+  followed   User     @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([followerId, followedId])
+  @@index([followedId])
 }
 
 /// DIG-28: fixed-window request counters, keyed like "write:<userId>" or "signin-ip:<ip>".
