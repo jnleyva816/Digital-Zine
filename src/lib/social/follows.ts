@@ -20,9 +20,17 @@ export interface FeedPage {
 const CURSOR = /^[A-Za-z0-9_-]{1,64}$/;
 export const isFeedCursor = (value: string) => CURSOR.test(value);
 
-/** Follows or unfollows. Idempotent both ways. Returns the followed account's follower count. */
-export async function setFollow(followerId: string, followedId: string, following: boolean): Promise<{ following: boolean; followers: number }> {
-  if (following) await prisma.follow.createMany({ data: [{ followerId, followedId }], skipDuplicates: true });
+/**
+ * Follows or unfollows. Idempotent both ways. Returns the followed account's follower count.
+ * `sourceZineId` is the zine whose byline the follow came from (DIG-116); a repeat follow keeps the first.
+ */
+export async function setFollow(
+  followerId: string,
+  followedId: string,
+  following: boolean,
+  sourceZineId: string | null = null
+): Promise<{ following: boolean; followers: number }> {
+  if (following) await prisma.follow.createMany({ data: [{ followerId, followedId, sourceZineId }], skipDuplicates: true });
   else await prisma.follow.deleteMany({ where: { followerId, followedId } });
   return { following, followers: (await followCounts(followedId)).followers };
 }
@@ -57,16 +65,23 @@ export async function followingFeed(viewerId: string, cursor: string | null): Pr
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     take: FEED_PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    select: { ...zineCardSelect, owner: { select: { publicId: true, name: true, handle: true } } },
+    select: feedSelect,
   });
   const more = rows.length > FEED_PAGE_SIZE;
   const page = more ? rows.slice(0, FEED_PAGE_SIZE) : rows;
-  const cards = await toZineCards(page);
-  return {
-    zines: cards.map((card, i) => ({
-      ...card,
-      creator: { name: page[i].owner.name?.trim() || null, handle: page[i].owner.handle, publicId: page[i].owner.publicId },
-    })),
-    nextCursor: more ? page[page.length - 1].id : null,
-  };
+  return { zines: await toFeedZines(page), nextCursor: more ? page[page.length - 1].id : null };
+}
+
+/** The zine fields a feed card needs, with its creator (the Following feed, Discover). */
+export const feedSelect = { ...zineCardSelect, owner: { select: { publicId: true, name: true, handle: true } } } as const;
+
+type FeedRow = Parameters<typeof toZineCards>[0][number] & { owner: { publicId: string; name: string | null; handle: string | null } };
+
+/** Cards for feed rows, each naming its creator. */
+export async function toFeedZines(rows: FeedRow[]): Promise<FeedZine[]> {
+  const cards = await toZineCards(rows);
+  return cards.map((card, i) => ({
+    ...card,
+    creator: { name: rows[i].owner.name?.trim() || null, handle: rows[i].owner.handle, publicId: rows[i].owner.publicId },
+  }));
 }

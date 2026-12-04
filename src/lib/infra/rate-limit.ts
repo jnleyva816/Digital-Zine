@@ -29,7 +29,8 @@ export type RateLimitRule =
   | "report"
   | "block"
   | "like"
-  | "follow";
+  | "follow"
+  | "view-ip";
 
 export const RATE_LIMITS: Record<RateLimitRule, { limit: number; windowSeconds: number }> = {
   /** Failed sign-in tries per email address from one IP (DIG-37). */
@@ -83,6 +84,8 @@ export const RATE_LIMITS: Record<RateLimitRule, { limit: number; windowSeconds: 
   like: { limit: 120, windowSeconds: 60 * 60 },
   /** Follows and unfollows per person (DIG-115, decision 0033). */
   follow: { limit: 60, windowSeconds: 60 * 60 },
+  /** Zine views counted per client IP (DIG-116). A reader sends one per zine they open. */
+  "view-ip": { limit: 120, windowSeconds: 60 },
 };
 
 export const rateLimitKey = (rule: RateLimitRule, id: string) => `${rule}:${id}`;
@@ -151,6 +154,7 @@ const MESSAGES: Record<RateLimitRule, string> = {
   block: "You've blocked or unblocked too many people.",
   like: "You've liked or unliked too many times this hour.",
   follow: "You've followed or unfollowed too many times this hour.",
+  "view-ip": "Too many requests.",
 };
 
 /** "in 45 seconds", "in 1 minute", "in 30 minutes". */

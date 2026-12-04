@@ -88,6 +88,7 @@ describe("the decided limits (DIG-28)", () => {
       block: { limit: 30, windowSeconds: 3600 },
       like: { limit: 120, windowSeconds: 3600 },
       follow: { limit: 60, windowSeconds: 3600 },
+      "view-ip": { limit: 120, windowSeconds: 60 },
     });
   });
 });

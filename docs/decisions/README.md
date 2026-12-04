@@ -37,3 +37,4 @@ To add one: copy the shape of an existing file, take the next number, and add on
 - [0031](0031-social-batch.md) **Social batch**: order of DIG-113 to DIG-118, 1,000-character comments, search timed on 100k zines
 - [0032](0032-likes.md) **Likes**: removed photos keep hidden likes, creators may like their own work, 120 an hour, a heart on each photo
 - [0033](0033-follows.md) **Follows**: the feed at /following (desktop nav and account menu), counts only, verified accounts, 60 an hour
+- [0034](0034-discover.md) **Discover and Trending**: weights and a 3-day half-life, 2 per creator per page, follows record their zine, opt-out in Share settings, linked from the public header and studio

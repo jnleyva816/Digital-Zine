@@ -40,6 +40,8 @@ export interface ZineEditorProps {
   access?: ZineAccess;
   /** Whether readers can comment (DIG-114). */
   commentsEnabled?: boolean;
+  /** DIG-116: listed in Discover. */
+  inDiscover?: boolean;
 }
 
 export const LEAVE_MESSAGE = "You have unsaved changes. Leave without saving?";

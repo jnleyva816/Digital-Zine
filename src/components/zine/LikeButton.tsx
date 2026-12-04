@@ -44,11 +44,11 @@ export function LikeButton({
 
   const onPhoto = variant === "photo";
   const control = cn(
-    "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-none px-3 text-sm font-medium transition-colors duration-200 ease-paper",
+    "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-medium transition-colors duration-150 ease-paper-quick",
     "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion-500",
     onPhoto
       ? "bg-black/55 text-paper-50 backdrop-blur-xs hover:bg-black/75"
-      : "border border-paper-300 bg-paper-50 text-ink-900 hover:border-ink-500"
+      : "border border-input bg-transparent text-ink-900 hover:bg-muted"
   );
   const heart = (filled: boolean) => (
     <Heart
@@ -125,7 +125,7 @@ export function LikeButton({
         className={cn(
           "text-xs",
           message ? "" : "sr-only",
-          onPhoto ? "absolute bottom-full left-0 mb-2 w-max max-w-60 bg-paper-50 px-2 py-1 text-ink-900 ring-1 ring-ink-900/10" : "text-vermilion-700"
+          onPhoto ? "absolute bottom-full right-0 mb-2 w-max max-w-60 rounded-control bg-paper-50 px-2.5 py-1.5 text-ink-900 shadow-md ring-1 ring-ink-900/10" : "text-vermilion-700"
         )}
       >
         {message}

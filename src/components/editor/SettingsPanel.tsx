@@ -12,6 +12,7 @@ import { labelClass, textareaClass } from "./editor-sheets";
 import { EditorTabs, panelId, tabId } from "./EditorTabs";
 import { PdfExport } from "./PdfExport";
 import { ZineCommentsToggle } from "./ZineCommentsToggle";
+import { ZineDiscoverToggle } from "./ZineDiscoverToggle";
 import { ZineAccessPanel } from "./ZineAccessPanel";
 import { ZineBoardPicker } from "./ZineBoardPicker";
 import { ZINE_LIMITS, type EditorPage } from "./editor-state";
@@ -244,6 +245,7 @@ export function SettingsPanel({
 
           <ZineAccessPanel zineId={zine.id} initial={access} />
           <ZineCommentsToggle zineId={zine.id} initial={props.commentsEnabled ?? true} />
+          <ZineDiscoverToggle zineId={zine.id} initial={props.inDiscover ?? true} />
 
           <div className="stack-y-2 border-t border-border pt-4">
             {published ? (

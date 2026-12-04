@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** The protocol's limit for one sitemap file. Past this, split with `generateSitemaps`. */
 const MAX_URLS = 50_000;
-const PUBLIC_PAGES = ["/", "/terms", "/privacy"];
+const PUBLIC_PAGES = ["/", "/discover", "/terms", "/privacy"];
 
 /**
  * sitemap.xml (DIG-106): the landing page, the legal pages, and every published zine at its public

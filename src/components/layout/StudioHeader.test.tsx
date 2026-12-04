@@ -32,6 +32,15 @@ describe("StudioHeader", () => {
     expect(screen.getAllByRole("link", { name: "Following" }).map((l) => l.getAttribute("href"))).toEqual(["/following", "/following"]);
   });
 
+  it("links Discover from the desktop nav and the account menu (DIG-116)", async () => {
+    path = "/discover";
+    render(<StudioHeader user={user} />);
+    const bar = within(within(screen.getByRole("banner")).getByRole("navigation", { name: "Studio" }));
+    expect(bar.getByRole("link", { name: "Discover" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(menu());
+    expect(screen.getAllByRole("link", { name: "Discover" }).map((l) => l.getAttribute("href"))).toEqual(["/discover", "/discover"]);
+  });
+
   it("has a bottom bar for small screens, with Account in it (DIG-93)", () => {
     path = "/billing";
     render(<StudioHeader user={user} />);

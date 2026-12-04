@@ -283,15 +283,25 @@ model Zine {
   accessCodeVersion Int            @default(0)
   /// DIG-114: the owner can turn comments off. Existing comments stay hidden while they are off.
   commentsEnabled   Boolean        @default(true)
+  /// DIG-116: listed in Discover. On by default; private zines are never listed whatever this says.
+  inDiscover        Boolean        @default(true)
+  /// DIG-116: the decayed engagement score and the Trending position, both written by the scoring
+  /// job. The rank already spreads creators out; null means not on Trending.
+  trendingScore     Float          @default(0)
+  trendingRank      Int?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   pages             ZinePage[]
   comments          Comment[]
   likes             ZineLike[]
   photoLikes        PhotoLike[]
+  views             ZineView[]
+  followsFrom       Follow[]       @relation("FollowSource")
 
   /// A slug is unique per creator, not across the site (DIG-102).
   @@unique([ownerId, slug])
+  @@index([trendingRank])
+  @@index([published, visibility, inDiscover, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([ownerId])
   @@index([boardId])
 }
@@ -390,14 +400,33 @@ model PhotoLike {
 /// DIG-115: `follower` follows `followed`. The primary key makes following idempotent. A block
 /// either way deletes the follows both ways, and no one can follow across a block.
 model Follow {
-  followerId String
-  follower   User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
-  followedId String
-  followed   User     @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
+  followerId   String
+  follower     User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followedId   String
+  followed     User     @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+  /// DIG-116: the zine whose byline the follow came from, which earns it Trending weight. Null from a profile.
+  sourceZineId String?
+  sourceZine   Zine?    @relation("FollowSource", fields: [sourceZineId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
 
   @@id([followerId, followedId])
   @@index([followedId])
+  @@index([sourceZineId])
+}
+
+/// DIG-116: one row per reader per zine per day, for Trending's unique views. `visitor` is
+/// "u:<userId>" when signed in, else a keyed hash of the IP and browser with a key that changes
+/// daily, so no raw IP is stored and readers cannot be linked across days. The creator's own views
+/// are never recorded. Rows older than the scoring window are deleted by the scoring job.
+model ZineView {
+  zineId    String
+  zine      Zine     @relation(fields: [zineId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  visitor   String
+  createdAt DateTime @default(now())
+
+  @@id([zineId, day, visitor])
+  @@index([day])
 }
 
 /// DIG-28: fixed-window request counters, keyed like "write:<userId>" or "signin-ip:<ip>".

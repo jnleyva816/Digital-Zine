@@ -8,6 +8,7 @@ import { publicZinePath } from "@/lib/zine/public-zine-path";
 import { EditorSheet, labelClass, textareaClass } from "./editor-sheets";
 import { PdfExport } from "./PdfExport";
 import { ZineCommentsToggle } from "./ZineCommentsToggle";
+import { ZineDiscoverToggle } from "./ZineDiscoverToggle";
 import { ZineAccessPanel } from "./ZineAccessPanel";
 import { ZineBoardPicker } from "./ZineBoardPicker";
 import { ZINE_LIMITS } from "./editor-state";
@@ -132,6 +133,7 @@ export function ZineSettingsSheet({
           )}
           <ZineAccessPanel zineId={zine.id} initial={access} />
           <ZineCommentsToggle zineId={zine.id} initial={props.commentsEnabled ?? true} />
+          <ZineDiscoverToggle zineId={zine.id} initial={props.inDiscover ?? true} />
         </div>
       )}
     </EditorSheet>
