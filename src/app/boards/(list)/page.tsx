@@ -37,7 +37,7 @@ export default async function BoardsPage() {
         activeZineId={latestZine?.id ?? null}
         publishedPath={latestZine?.published ? publicZinePath(user.publicId, latestZine.slug) : null}
       />
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:max-w-6xl lg:py-8">
         <BoardList boards={boards} limitReached={limitReached} usage={{ usedBytes, boardLimit: limit }} />
       </main>
     </>

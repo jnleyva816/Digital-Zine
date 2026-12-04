@@ -12,7 +12,8 @@ import {
 
 /** DIG-25: several Vision Boards per creator, each zine built from one. */
 
-const boardRows = (page: Page) => page.getByRole("list", { name: "Boards" }).getByRole("listitem");
+/** The board cards, without the New board card that ends the desktop grid (DIG-133). */
+const boardRows = (page: Page) => page.getByRole("list", { name: "Boards" }).locator(":scope > li:not([data-new-board])");
 
 /** Picks an item from a board's ⋯ menu (DIG-158). */
 async function menu(page: Page, board: string, item: string) {
@@ -35,11 +36,13 @@ test("a Pro creator creates, renames, reorders, and deletes boards, keeping the 
     await expect(boardRows(page).first()).toContainText("My board");
     await expect(boardRows(page).first()).toContainText("3 photos · 0 zines");
 
+    // Desktop: New board makes "Untitled board" and renames it in place; Enter saves (DIG-133).
     for (const name of ["Tokyo", "Kyoto"]) {
-      await page.getByRole("button", { name: "New board" }).click();
-      await page.getByLabel("New board name").fill(name);
-      await page.getByRole("button", { name: "Create board" }).click();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.getByRole("button", { name: "New board" }).first().click();
+      const field = page.getByLabel("Board name", { exact: true });
+      await expect(field).toBeFocused();
+      await field.fill(name);
+      await field.press("Enter");
       await expect(page.getByRole("link", { name })).toBeVisible();
     }
 
@@ -49,17 +52,28 @@ test("a Pro creator creates, renames, reorders, and deletes boards, keeping the 
     await expect(page.getByRole("link", { name: "Osaka" })).toBeVisible();
 
     const reordered = page.waitForResponse((r) => r.url().endsWith("/api/boards/reorder"));
-    await menu(page, "Osaka", "Move up");
+    await menu(page, "Osaka", "Move earlier");
     expect((await reordered).ok()).toBe(true);
     await page.reload();
     await expect(boardRows(page)).toHaveText([/My board/, /Osaka/, /Tokyo/]);
 
-    await menu(page, "My board", "Delete");
-    await page.getByLabel("Move its 3 photos to").selectOption({ label: "Tokyo" });
-    await page.getByRole("button", { name: "Delete board" }).click();
+    // Drag a card's handle onto the first card.
+    const dragged = page.waitForResponse((r) => r.url().endsWith("/api/boards/reorder"));
+    await page.getByRole("button", { name: "Reorder Tokyo" }).dragTo(boardRows(page).first());
+    expect((await dragged).ok()).toBe(true);
+    await page.reload();
+    await expect(boardRows(page)).toHaveText([/Tokyo/, /My board/, /Osaka/]);
+
+    // DIG-134: the dialog moves the photos to the board I pick.
+    await menu(page, "My board", "Delete…");
+    const dialog = page.getByRole("alertdialog", { name: "Delete “My board”?" });
+    await expect(dialog.getByRole("button", { name: "Keep board" })).toBeFocused();
+    await dialog.getByLabel("Move its photos to").selectOption({ label: "Tokyo" });
+    await dialog.getByRole("button", { name: "Delete board" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(boardRows(page)).toHaveCount(2);
     await page.reload();
-    await expect(boardRows(page)).toHaveText([/Osaka/, /Tokyo.*3 photos · 0 zines/]);
+    await expect(boardRows(page)).toHaveText([/Tokyo.*3 photos/, /Osaka/]);
 
     await page.getByRole("link", { name: "Tokyo" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Tokyo" })).toBeVisible();
@@ -172,5 +186,42 @@ test("another creator's board is a 404", async ({ page }) => {
   } finally {
     await deleteUser(mine.user.id);
     await deleteUser(theirs.user.id);
+  }
+});
+
+test("deleting a board with its photos removes their pages and moves its zine (DIG-134)", async ({ page }) => {
+  const { user, assets } = await createUserWithPhotos();
+  try {
+    await makePro(user.id);
+    const from = await defaultBoardId(user.id);
+    const keep = await testDb.board.create({ data: { ownerId: user.id, name: "Keep", sortOrder: 1 } });
+    const zine = await testDb.zine.create({
+      data: {
+        ownerId: user.id,
+        boardId: from,
+        title: "Harbor Notes",
+        slug: "harbor-notes",
+        pages: { create: assets.slice(0, 2).map((a, i) => ({ pageNumber: i + 1, content: { assetId: a.id, caption: "" } })) },
+      },
+    });
+
+    await signIn(page, user.email, user.password);
+    await page.goto("/boards");
+    await menu(page, "My board", "Delete…");
+    const dialog = page.getByRole("alertdialog", { name: "Delete “My board”?" });
+    await expect(dialog).toContainText("It has 3 photos and is used by 1 zine.");
+    await dialog.getByRole("radio", { name: "Delete the photos too" }).check();
+    await expect(dialog).toContainText("Pages that use them are removed from your zines.");
+    await expect(dialog.getByLabel("Move its zines to")).toHaveValue(keep.id);
+    await dialog.getByRole("button", { name: "Delete board" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(boardRows(page)).toHaveText([/Keep.*0 photos · 1 zine/]);
+
+    const moved = await testDb.zine.findUniqueOrThrow({ where: { id: zine.id }, include: { pages: true } });
+    expect(moved.boardId).toBe(keep.id);
+    expect(moved.pages).toHaveLength(0);
+    expect(await testDb.mediaAsset.count({ where: { ownerId: user.id } })).toBe(0);
+  } finally {
+    await deleteUser(user.id);
   }
 });

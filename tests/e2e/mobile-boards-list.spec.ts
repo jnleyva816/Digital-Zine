@@ -54,7 +54,14 @@ for (const width of [360, 390]) {
         const trigger = page.getByRole("button", { name: "Actions for My board" });
         await trigger.tap();
         const menu = page.getByRole("menu");
-        await expect(menu.getByRole("menuitem")).toHaveText(["Rename", "Move up", "Move down"]);
+        await expect(menu.getByRole("menuitem")).toHaveText([
+          "Open board",
+          "Rename",
+          "Make a zine from it",
+          "Move earlier",
+          "Move later",
+          "Delete…",
+        ]);
         // The menu opens from 95% scale; measure once it has settled.
         await expect.poll(() => small(page)).toEqual([]);
         await noSideways(page);
