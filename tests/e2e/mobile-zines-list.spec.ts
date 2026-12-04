@@ -60,10 +60,9 @@ for (const width of [360, 390]) {
         const xs = await cards(page).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().x)));
         expect(new Set(xs).size).toBe(2);
         await expect(cards(page).filter({ hasText: "Golden Hour" })).toContainText("Published");
-        await expect(cards(page).filter({ hasText: "Golden Hour" }).locator('img[alt=""]')).toHaveCount(1);
+        // The cover and a thumbnail of page 2 (DIG-131).
+        await expect(cards(page).filter({ hasText: "Golden Hour" }).locator('img[alt=""]')).toHaveCount(2);
         await expect(cards(page).filter({ hasText: "Winter Roll" })).toContainText("No pages yet");
-        // The inline form is for wide screens only.
-        await expect(page.getByRole("button", { name: "Create zine" })).toBeHidden();
         expect(await small(page)).toEqual([]);
         await noSideways(page);
 
@@ -84,7 +83,7 @@ for (const width of [360, 390]) {
         const trigger = page.getByRole("button", { name: "Actions for Golden Hour" });
         await trigger.tap();
         const menu = page.getByRole("menu");
-        await expect(menu.getByRole("menuitem")).toHaveText(["Open", "View public page", "Delete"]);
+        await expect(menu.getByRole("menuitem")).toHaveText(["Open editor", "View public page", "Copy link", "Download PDF…", "Delete…"]);
         await expect.poll(() => small(page)).toEqual([]);
         await page.keyboard.press("Escape");
         await expect(menu).toHaveCount(0);
@@ -95,7 +94,7 @@ for (const width of [360, 390]) {
         const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
         const cdp = await page.context().newCDPSession(page);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
-        await expect(menu.getByRole("menuitem")).toHaveText(["Open", "Delete"]);
+        await expect(menu.getByRole("menuitem")).toHaveText(["Open editor", "Delete…"]);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         // Lifting the finger keeps the menu and the list: the press did not open the zine.
         await expect(menu).toBeVisible();
@@ -119,7 +118,7 @@ for (const width of [360, 390]) {
         await page.getByRole("button", { name: "New zine" }).tap();
         await sheet.getByLabel("Title").fill("Harbor Lights");
         await expect.poll(() => small(page)).toEqual([]);
-        await sheet.getByRole("button", { name: "Create zine" }).tap();
+        await sheet.getByRole("button", { name: "Create and open" }).tap();
         await expect(page).toHaveURL(/\/editor\/[a-z0-9]+$/);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Harbor Lights");
       } finally {

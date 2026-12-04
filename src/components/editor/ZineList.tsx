@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, MoreHorizontal, PenLine, Trash2 } from "lucide-react";
+import { Download, ExternalLink, Link2, MoreHorizontal, PenLine, Search, Trash2 } from "lucide-react";
 import { pickVariantUrl } from "@/lib/media/variant-urls";
 import { sinceLabel } from "@/lib/relative-time";
 import { readApiError } from "@/components/board/types";
@@ -17,17 +17,45 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/** A zine in the list (DIG-159). `cover` is the first page's photo; `publicPath` is set once published. */
+/** A page photo on a card: the original's address and width, for picking a small copy (DIG-26). */
+export interface ZineCardPhoto {
+  src: string;
+  width: number | null;
+}
+
+/**
+ * A zine in the list (DIG-159, DIG-131). `cover` is the first page's photo and `thumbs` the next
+ * few; `publicPath` is set once published.
+ */
 export interface ZineCard {
   id: string;
   title: string;
   published: boolean;
   pageCount: number;
+  boardName: string;
   /** ISO time of the last change. */
   updatedAt: string;
-  cover: { src: string; width: number | null } | null;
+  /** ISO time it was made. */
+  createdAt: string;
+  cover: ZineCardPhoto | null;
+  thumbs: ZineCardPhoto[];
   publicPath: string | null;
 }
+
+const SORTS = [
+  { key: "edited", label: "Recently edited" },
+  { key: "title", label: "Title" },
+  { key: "created", label: "Created" },
+] as const;
+type Sort = (typeof SORTS)[number]["key"];
+
+const compare: Record<Sort, (a: ZineCard, b: ZineCard) => number> = {
+  edited: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+  title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
+  created: (a, b) => b.createdAt.localeCompare(a.createdAt),
+};
+
+const small = (photo: ZineCardPhoto, width: number) => pickVariantUrl(photo.src, width, photo.width ?? undefined) ?? photo.src;
 
 const FILTERS = [
   { key: "all", label: "All", empty: "No zines yet." },
@@ -39,7 +67,15 @@ type Filter = (typeof FILTERS)[number]["key"];
 /** How long a touch must rest on a card to open its menu, as on the mobile design. */
 const LONG_PRESS_MS = 500;
 
-function Card({ zine, onDelete }: { zine: ZineCard; onDelete: (zine: ZineCard) => void }) {
+function Card({
+  zine,
+  onDelete,
+  onCopy,
+}: {
+  zine: ZineCard;
+  onDelete: (zine: ZineCard) => void;
+  onCopy: (zine: ZineCard) => void;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A long press opens the menu; the click that ends it must not also open the zine.
@@ -52,6 +88,7 @@ function Card({ zine, onDelete }: { zine: ZineCard; onDelete: (zine: ZineCard) =
 
   const pages = `${zine.pageCount} ${zine.pageCount === 1 ? "page" : "pages"}`;
   const updated = sinceLabel(zine.updatedAt);
+  const more = zine.pageCount - 1 - zine.thumbs.length;
 
   return (
     <li
@@ -78,7 +115,7 @@ function Card({ zine, onDelete }: { zine: ZineCard; onDelete: (zine: ZineCard) =
         {zine.cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- a card-sized copy picked by width
           <img
-            src={pickVariantUrl(zine.cover.src, 480, zine.cover.width ?? undefined) ?? zine.cover.src}
+            src={small(zine.cover, 480)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -110,8 +147,28 @@ function Card({ zine, onDelete }: { zine: ZineCard; onDelete: (zine: ZineCard) =
             <span className="line-clamp-2 break-words">{zine.title}</span>
           </Link>
           <p className="text-xs text-muted-foreground" suppressHydrationWarning>
-            {updated ? `${pages} · ${updated}` : pages}
+            {[pages, zine.boardName, updated ? `Edited ${updated}` : null].filter(Boolean).join(" · ")}
           </p>
+          {zine.thumbs.length > 0 ? (
+            <div aria-hidden="true" className="mt-2 flex gap-1">
+              {zine.thumbs.map((thumb, i) => (
+                // eslint-disable-next-line @next/next/no-img-element -- a 32 px copy picked by width
+                <img
+                  key={`${thumb.src}-${i}`}
+                  src={small(thumb, 160)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="size-8 rounded-photo object-cover"
+                />
+              ))}
+              {more > 0 ? (
+                <span className="flex size-8 items-center justify-center rounded-photo bg-muted font-mono text-[11px] text-muted-foreground">
+                  +{more}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger
@@ -123,18 +180,29 @@ function Card({ zine, onDelete }: { zine: ZineCard; onDelete: (zine: ZineCard) =
           <DropdownMenuContent>
             <DropdownMenuItem render={<Link href={`/editor/${zine.id}`} />}>
               <PenLine aria-hidden="true" />
-              Open
+              Open editor
             </DropdownMenuItem>
             {zine.publicPath ? (
-              <DropdownMenuItem render={<Link href={zine.publicPath} />}>
-                <ExternalLink aria-hidden="true" />
-                View public page
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem render={<Link href={zine.publicPath} target="_blank" rel="noopener" />}>
+                  <ExternalLink aria-hidden="true" />
+                  View public page
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onCopy(zine)}>
+                  <Link2 aria-hidden="true" />
+                  Copy link
+                </DropdownMenuItem>
+                {/* The PDF is styled and downloaded from the editor's Share tab (DIG-71, DIG-130). */}
+                <DropdownMenuItem render={<Link href={`/editor/${zine.id}?pdf=1`} />}>
+                  <Download aria-hidden="true" />
+                  Download PDF…
+                </DropdownMenuItem>
+              </>
             ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => onDelete(zine)}>
               <Trash2 aria-hidden="true" />
-              Delete
+              Delete…
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -143,20 +211,37 @@ function Card({ zine, onDelete }: { zine: ZineCard; onDelete: (zine: ZineCard) =
   );
 }
 
-/** The creator's zines as a cover grid with status filters and a ⋯ menu per zine (DIG-159). */
+/** The creator's zines as a cover grid with status filters, search, sort, and a ⋯ menu per zine (DIG-159, DIG-131). */
 export function ZineList({ zines: initial }: { zines: ZineCard[] }) {
   const router = useRouter();
   const [zines, setZines] = useState(initial);
   const [filter, setFilter] = useState<Filter>("all");
   const [deleting, setDeleting] = useState<ZineCard | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("edited");
 
   const counts: Record<Filter, number> = {
     all: zines.length,
     drafts: zines.filter((z) => !z.published).length,
     published: zines.filter((z) => z.published).length,
   };
-  const shown = zines.filter((z) => (filter === "all" ? true : filter === "published" ? z.published : !z.published));
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = zines
+    .filter((z) => (filter === "all" ? true : filter === "published" ? z.published : !z.published))
+    .filter((z) => !needle || z.title.toLocaleLowerCase().includes(needle))
+    .sort(compare[sort]);
+  const emptyMessage = needle ? `No zines match “${query.trim()}”.` : FILTERS.find((f) => f.key === filter)!.empty;
+
+  async function copyLink(zine: ZineCard) {
+    if (!zine.publicPath) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${zine.publicPath}`);
+      setAnnouncement(`Link to “${zine.title}” copied.`);
+    } catch {
+      setAnnouncement("Could not copy the link. Open the public page and copy it from the address bar.");
+    }
+  }
 
   async function confirmDelete(): Promise<string | null> {
     if (!deleting) return null;
@@ -179,6 +264,7 @@ export function ZineList({ zines: initial }: { zines: ZineCard[] }) {
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
+      <div className="flex flex-wrap items-center gap-2">
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
         {FILTERS.map(({ key, label }) => {
           const on = filter === key;
@@ -197,15 +283,43 @@ export function ZineList({ zines: initial }: { zines: ZineCard[] }) {
           );
         })}
       </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+          <label className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+            <span className="sr-only">Search zines</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search"
+              className="h-11 w-full rounded-control border border-input bg-card pr-3 pl-9 text-base text-foreground sm:text-sm"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Sort
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+              className="h-11 rounded-control border border-input bg-card px-3 text-base text-foreground sm:text-sm"
+            >
+              {SORTS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
 
       {shown.length === 0 ? (
         <p className="rounded-card border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
-          {FILTERS.find((f) => f.key === filter)!.empty}
+          {emptyMessage}
         </p>
       ) : null}
       <ol aria-label="Zines" className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 ${shown.length === 0 ? "hidden" : ""}`}>
         {shown.map((zine) => (
-          <Card key={zine.id} zine={zine} onDelete={setDeleting} />
+          <Card key={zine.id} zine={zine} onDelete={setDeleting} onCopy={(z) => void copyLink(z)} />
         ))}
       </ol>
 

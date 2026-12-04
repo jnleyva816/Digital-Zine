@@ -26,18 +26,27 @@ export const chipClass = "rounded-pill border border-border px-2.5 py-0.5 font-m
  * Up to three photos: one large and two stacked (DIG-158). A row thumbnail on phones, the card's
  * cover on desktop. Decorative: the name says what the board is. `more` puts +N on the last tile.
  */
-function Collage({ covers, more }: { covers: BoardCover[]; more: number }) {
-  const frame = "grid h-[86px] w-[110px] shrink-0 gap-0.5 overflow-hidden rounded-photo bg-muted lg:aspect-4/3 lg:h-auto lg:w-full";
+export function BoardCollage({
+  covers,
+  more,
+  size = "h-[86px] w-[110px] lg:aspect-4/3 lg:h-auto lg:w-full",
+}: {
+  covers: BoardCover[];
+  more: number;
+  /** Size classes; the default is the boards list's row thumbnail and desktop cover. */
+  size?: string;
+}) {
+  const frame = `grid shrink-0 gap-0.5 overflow-hidden rounded-photo bg-muted ${size}`;
   if (covers.length === 0) {
     return (
-      <div className={`${frame} place-items-center text-center text-xs text-muted-foreground`}>
+      <div aria-hidden="true" className={`${frame} place-items-center text-center text-xs text-muted-foreground`}>
         <span>No photos yet</span>
       </div>
     );
   }
   const layout = covers.length === 1 ? "grid-cols-1" : covers.length === 2 ? "grid-cols-2" : "grid-cols-[2fr_1fr] grid-rows-2";
   return (
-    <div className={`${frame} ${layout}`}>
+    <div aria-hidden="true" className={`${frame} ${layout}`}>
       {covers.map((cover, i) => (
         <span key={cover.id} className={`relative block min-h-0 ${covers.length === 3 && i === 0 ? "row-span-2" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a collage of already-sized copies */}
@@ -103,7 +112,7 @@ export function BoardCard(props: BoardCardProps) {
         dropTarget ? "border-primary ring-2 ring-primary" : "border-border"
       } ${dragging ? "opacity-50" : ""}`}
     >
-      <Collage covers={board.covers} more={board.photoCount - board.covers.length} />
+      <BoardCollage covers={board.covers} more={board.photoCount - board.covers.length} />
 
       <div className="flex min-w-0 flex-1 items-start gap-1">
         {renaming ? (

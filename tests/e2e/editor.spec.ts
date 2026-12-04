@@ -19,10 +19,13 @@ async function creatorWithPhotos(page: Page) {
   return data;
 }
 
+/** New zine → title → Create and open, from the zines list (DIG-132). */
 async function createZine(page: Page, title: string) {
   await page.goto("/editor");
-  await page.getByLabel("Title").fill(title);
-  await page.getByRole("button", { name: "Create zine" }).click();
+  await page.getByRole("button", { name: "New zine" }).click();
+  const dialog = page.getByRole("dialog", { name: "New zine" });
+  await dialog.getByLabel("Title").fill(title);
+  await dialog.getByRole("button", { name: "Create and open" }).click();
   await expect(page).toHaveURL(/\/editor\/[a-z0-9]+$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 }
@@ -48,8 +51,13 @@ test("a new creator sees the empty state and can create a zine from their board"
   await page.goto("/editor");
   await expect(page.getByRole("heading", { name: "No zines yet" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Create zine" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Give the zine a title." })).toBeVisible();
+  await page.getByRole("button", { name: "New zine" }).click();
+  const dialog = page.getByRole("dialog", { name: "New zine" });
+  await expect(dialog.getByRole("button", { name: /^My board/ })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  await expect(dialog.getByRole("alert").filter({ hasText: "Give the zine a title." })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 
   await createZine(page, "Pickle Diaries");
   await expect(pages(page)).toHaveCount(3);
@@ -175,9 +183,10 @@ test("a Free creator with one zine is offered Pro instead of a second zine (DIG-
     });
     await signIn(page, user.email, user.password);
     await page.goto("/editor");
-    await expect(page.getByText("Free includes 1 zine. Upgrade to Pro for unlimited zines.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Upgrade to Pro" })).toHaveAttribute("href", "/billing");
-    await expect(page.getByRole("button", { name: "Create zine" })).toHaveCount(0);
+    // The limit shows before anything is filled in (DIG-131, DIG-132).
+    await expect(page.getByText("1 of 1 zine on Free")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Upgrade to make more zines" })).toHaveAttribute("href", "/billing");
+    await expect(page.getByRole("button", { name: "New zine" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Only zine/ })).toBeVisible();
   } finally {
     await deleteUser(user.id);

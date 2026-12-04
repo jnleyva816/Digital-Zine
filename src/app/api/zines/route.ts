@@ -17,6 +17,8 @@ const createZineSchema = z.object({
   assetIds: z.array(z.string()).max(60).optional(),
   /** The board the zine is built from (DIG-25). Without one, the creator's first board. */
   boardId: z.string().min(1).optional(),
+  /** Start with no pages instead of the board's first 8 photos (DIG-132). */
+  empty: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -72,7 +74,9 @@ export async function POST(req: Request) {
 
     // Pages come only from the zine's own board.
     let validAssetIds: string[];
-    if (parsed.data.assetIds && parsed.data.assetIds.length > 0) {
+    if (parsed.data.empty) {
+      validAssetIds = [];
+    } else if (parsed.data.assetIds && parsed.data.assetIds.length > 0) {
       const onBoard = await tx.mediaAsset.findMany({
         where: { ownerId: user.id, boardId: board.id, id: { in: parsed.data.assetIds } },
         select: { id: true },
