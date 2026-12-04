@@ -133,11 +133,13 @@ async function jpeg(width: number, height: number, withExif = false) {
   return img.jpeg({ quality: 90 }).toBuffer();
 }
 
-describe("renderVariants", () => {
+// Real AVIF encodes. Sources are as small as each test allows, and the timeout fits shared CI
+// runners, where a 3000 px encode passed 5 s (DIG-162).
+describe("renderVariants", { timeout: 20_000 }, () => {
   it("keeps full resolution and makes each width as AVIF, plus a JPEG for link previews", async () => {
-    const out = await renderVariants(await jpeg(3000, 2000));
-    expect(out.full.width).toBe(3000);
-    expect(out.full.height).toBe(2000);
+    const out = await renderVariants(await jpeg(1800, 1200));
+    expect(out.full.width).toBe(1800);
+    expect(out.full.height).toBe(1200);
     expect((await sharp(out.full.bytes).metadata()).format).toBe("heif");
     expect(out.widths.map((w) => [w.width, w.height])).toEqual([
       [480, 320],
@@ -163,20 +165,20 @@ describe("renderVariants", () => {
   });
 
   it("strips EXIF from every output", async () => {
-    const out = await renderVariants(await jpeg(2000, 1500, true));
+    const out = await renderVariants(await jpeg(1000, 750, true));
     for (const bytes of [out.full.bytes, out.og.bytes, ...out.widths.map((w) => w.bytes)]) {
       expect((await sharp(bytes).metadata()).exif).toBeUndefined();
     }
   });
 
   it("applies the camera's rotation, so a portrait photo stays portrait", async () => {
-    const rotated = await sharp(await jpeg(3000, 2000)).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const rotated = await sharp(await jpeg(1200, 800)).withMetadata({ orientation: 6 }).jpeg().toBuffer();
     const out = await renderVariants(rotated);
-    expect([out.full.width, out.full.height]).toEqual([2000, 3000]);
+    expect([out.full.width, out.full.height]).toEqual([800, 1200]);
   });
 
   it("makes a tiny inline blur placeholder", async () => {
-    const out = await renderVariants(await jpeg(3000, 2000));
+    const out = await renderVariants(await jpeg(1200, 800));
     expect(out.blurDataUrl).toMatch(/^data:image\/webp;base64,/);
     expect(out.blurDataUrl.length).toBeLessThan(1000);
   });
