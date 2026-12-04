@@ -5,7 +5,7 @@ import { listBoards } from "@/lib/boards";
 import { boardLimitFor, boardLimitMessage } from "@/lib/limits";
 import { publicZinePath } from "@/lib/public-zine-path";
 import { prisma } from "@/lib/prisma";
-import { withUserLock } from "@/lib/usage";
+import { getAccountUsageBytes, withUserLock } from "@/lib/usage";
 import { StudioHeader } from "@/components/StudioHeader";
 import { BoardList } from "@/components/boards/BoardList";
 
@@ -18,13 +18,14 @@ export default async function BoardsPage() {
   const user = await getAuthenticatedUser();
   if (!user) redirect("/signin?callbackUrl=%2Fboards");
 
-  const [boards, latestZine] = await Promise.all([
+  const [boards, latestZine, usedBytes] = await Promise.all([
     withUserLock(user.id, (tx) => listBoards(user.id, tx)),
     prisma.zine.findFirst({
       where: { ownerId: user.id },
       orderBy: { updatedAt: "desc" },
       select: { id: true, slug: true, published: true },
     }),
+    getAccountUsageBytes(user.id),
   ]);
   const limit = boardLimitFor(user.tier);
   const limitReached = limit !== null && boards.length >= limit ? boardLimitMessage(limit) : null;
@@ -36,14 +37,8 @@ export default async function BoardsPage() {
         activeZineId={latestZine?.id ?? null}
         publishedPath={latestZine?.published ? publicZinePath(user.publicId, latestZine.slug) : null}
       />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <h1 className="font-serif text-3xl font-bold text-ink-900">Your boards</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          Keep a Vision Board per trip or series. Each zine is built from one board.
-        </p>
-        <div className="mt-6">
-          <BoardList boards={boards} limitReached={limitReached} />
-        </div>
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-8">
+        <BoardList boards={boards} limitReached={limitReached} usage={{ usedBytes, boardLimit: limit }} />
       </main>
     </>
   );

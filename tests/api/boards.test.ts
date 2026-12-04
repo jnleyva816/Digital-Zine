@@ -60,6 +60,44 @@ describe("auth and ownership", () => {
   });
 });
 
+describe("GET /api/boards: covers and last change (DIG-158)", () => {
+  type Listed = BoardRow & { updatedAt: string; covers: { id: string; src: string; width: number | null }[] };
+  const listed = async () => (await list()).boards as Listed[];
+
+  it("gives each board its first three ready photos in board order, and none from other boards or creators", async () => {
+    const trip = await createBoard(me.id, "Trip", 0);
+    const photos = [];
+    for (let i = 0; i < 5; i++) photos.push(await createAsset(me.id, i, `p${i}.jpg`, trip.id));
+    // Still processing: not a cover yet.
+    await prisma.mediaAsset.update({ where: { id: photos[1].id }, data: { status: "processing" } });
+    const elsewhere = await createBoard(me.id, "Elsewhere", 1);
+    await createAsset(me.id, 0, "x.jpg", elsewhere.id);
+    const theirs = await createBoard(other.id, "Theirs", 0);
+    await createAsset(other.id, 0, "t.jpg", theirs.id);
+
+    const boards = await listed();
+    const tripRow = boards.find((b) => b.id === trip.id)!;
+    expect(tripRow.covers.map((c) => c.id)).toEqual([photos[0].id, photos[2].id, photos[3].id]);
+    expect(tripRow.covers[0].src).toBe(photos[0].publicUrl);
+    expect(boards.find((b) => b.id === elsewhere.id)!.covers).toHaveLength(1);
+  });
+
+  it("gives an empty board no covers", async () => {
+    const [only] = await listed();
+    expect(only.covers).toEqual([]);
+  });
+
+  it("dates a board by its newest photo when that is later than the board's own change", async () => {
+    const trip = await createBoard(me.id, "Trip", 0);
+    const photo = await createAsset(me.id, 0, "p.jpg", trip.id);
+    await prisma.mediaAsset.update({ where: { id: photo.id }, data: { createdAt: new Date("2026-03-01T00:00:00Z") } });
+    await prisma.board.update({ where: { id: trip.id }, data: { updatedAt: new Date("2026-01-01T00:00:00Z") } });
+
+    const row = (await listed()).find((b) => b.id === trip.id)!;
+    expect(row.updatedAt).toBe("2026-03-01T00:00:00.000Z");
+  });
+});
+
 describe("GET /api/boards", () => {
   it("gives a creator with no boards “My board”", async () => {
     const { boards } = await list();

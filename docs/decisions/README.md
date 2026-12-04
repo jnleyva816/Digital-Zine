@@ -31,3 +31,4 @@ To add one: copy the shape of an existing file, take the next number, and add on
 - [0025](0025-rounded-surfaces.md) **Rounded surfaces**: radius scale, pill buttons, soft shadows, 3:1 control edges (amends 0024 surfaces)
 - [0026](0026-testing-by-risk.md) **Testing by risk**: the risk table, visual changes skip test-first, fast and API test projects
 - [0027](0027-darkroom-rollout.md) **Darkroom rollout**: semantic variables only, DESIGN.md proposals confirmed, 400 ms flip and turn
+- [0028](0028-darkroom-gated.md) **Darkroom gated**: dark variables apply only under `<html data-darkroom>` until every screen is migrated (amends 0027)

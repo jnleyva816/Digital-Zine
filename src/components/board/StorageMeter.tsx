@@ -1,7 +1,7 @@
 import { ACCOUNT_STORAGE_BYTES, formatBytes } from "@/lib/limits";
 
 /** How much of the account's 2 GB is used, across all boards (DIG-32, DIG-25). Warns from 90%. */
-export function StorageMeter({ usedBytes }: { usedBytes: number }) {
+export function StorageMeter({ usedBytes, className = "mt-3 max-w-sm" }: { usedBytes: number; className?: string }) {
   const used = Math.min(Math.max(usedBytes, 0), ACCOUNT_STORAGE_BYTES);
   const ratio = used / ACCOUNT_STORAGE_BYTES;
   const label = `${formatBytes(used)} of ${formatBytes(ACCOUNT_STORAGE_BYTES)} used`;
@@ -9,7 +9,7 @@ export function StorageMeter({ usedBytes }: { usedBytes: number }) {
   const warn = !full && ratio >= 0.9;
 
   return (
-    <div className="mt-3 max-w-sm">
+    <div className={className}>
       <div className="flex items-baseline justify-between text-xs">
         <span className="font-mono uppercase tracking-wider text-ink-700">Storage</span>
         <span className="text-ink-500">{label}</span>

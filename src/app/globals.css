@@ -94,8 +94,10 @@
   --scrim: rgb(22 20 18 / 0.45);
 }
 
+/* Darkroom is gated (decision 0028): it applies only when <html> carries data-darkroom, which nothing
+   sets until every screen uses the semantic classes. Until then the app stays in Archival Paper. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-darkroom] {
     --background: var(--color-dark-900);
     --foreground: var(--color-paper-100);
     --card: var(--color-dark-800);
