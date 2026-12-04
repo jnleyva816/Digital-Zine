@@ -43,10 +43,12 @@ interface StudioHeaderProps {
   activeZineId?: string | null;
   /** The address of the creator's published zine, like /z/ab12cd34/golden-hour (DIG-102). */
   publishedPath?: string | null;
+  /** The tab bar along the bottom on small screens; off where a screen has its own bar, like the editor (DIG-160). */
+  tabs?: boolean;
 }
 
 /** The app bar (DIG-86): where you are, your plan, and your account. */
-export function StudioHeader({ user, publishedPath }: StudioHeaderProps) {
+export function StudioHeader({ user, publishedPath, tabs = true }: StudioHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -154,6 +156,7 @@ export function StudioHeader({ user, publishedPath }: StudioHeaderProps) {
         </div>
       </div>
     </header>
+    {tabs ? (
     <nav
       aria-label="Studio"
       data-studio-tabs=""
@@ -174,6 +177,7 @@ export function StudioHeader({ user, publishedPath }: StudioHeaderProps) {
         );
       })}
     </nav>
+    ) : null}
     </>
   );
 }

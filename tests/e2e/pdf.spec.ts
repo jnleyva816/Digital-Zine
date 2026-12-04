@@ -100,6 +100,16 @@ test("downloading with unsaved edits does not trigger the leave warning", async 
 
 const savedStyle = async (id: string) => (await testDb.zine.findUniqueOrThrow({ where: { id } })).pdfSettings;
 
+/** Opens "Style your PDF". On a phone it sits under Zine › Share in the editor (DIG-160). */
+async function openPdfStyle(page: Page) {
+  if (page.viewportSize()!.width < 1024) {
+    await page.getByRole("toolbar", { name: "Page actions" }).getByRole("button", { name: "Zine" }).click();
+    await page.getByRole("dialog", { name: "Zine settings" }).getByRole("tab", { name: "Share" }).click();
+  }
+  await page.getByRole("button", { name: "Style your PDF" }).click();
+  return page.getByRole("dialog", { name: "Style your PDF" });
+}
+
 test("a first PDF: pick a template and paper size, then export in that style", async ({ page }) => {
   const zine = await creatorWithZine(page, { pro: true, published: true, styled: false });
   await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
@@ -158,8 +168,7 @@ test("changing the template changes the preview, the saved style, and the next e
 test("a Free creator styles and previews on a phone without sideways scrolling", async ({ page }) => {
   const zine = await creatorWithZine(page, { pro: false, published: true, styled: false });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Style your PDF" }).click();
-  const panel = page.getByRole("dialog", { name: "Style your PDF" });
+  const panel = await openPdfStyle(page);
   await panel.getByRole("button", { name: /^Contact Sheet/ }).click();
   await panel.getByRole("button", { name: /^A4/ }).click();
   await expect(panel.getByRole("img", { name: "Cover" })).toContainText("Brine & Light");
@@ -202,8 +211,7 @@ test("a changed recipe card shows in the preview and in the export", async ({ pa
 test("the recipe card preview fits a phone", async ({ page }) => {
   await creatorWithZine(page, { pro: false, published: true });
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.getByRole("button", { name: "Style your PDF" }).click();
-  const panel = page.getByRole("dialog", { name: "Style your PDF" });
+  const panel = await openPdfStyle(page);
   await panel.getByRole("button", { name: "Recipe card options" }).click();
   const box = await panel.getByRole("img", { name: "Photo page with its recipe card" }).boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -257,9 +265,10 @@ test("a Free creator makes a mini zine: picks photos, and downloads the print sh
   await expect(help.getByRole("heading", { level: 1, name: "How to fold a mini zine" })).toBeVisible();
   await expect(help.getByRole("list", { name: "How to fold a mini zine" }).getByRole("listitem")).toHaveCount(6);
 
-  // On a phone, nothing scrolls sideways.
+  // On a phone, nothing scrolls sideways. The phone editor is a different layout, so the panel opens again there.
   await page.setViewportSize({ width: 360, height: 800 });
-  expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+  const phonePanel = await openPdfStyle(page);
+  expect(await phonePanel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
 });
 
 test("the cover starts as the title only, and can be any photo in the zine (DIG-126)", async ({ page }) => {

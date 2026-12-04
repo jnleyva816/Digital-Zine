@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { readApiError } from "@/components/board/types";
 
@@ -27,9 +28,9 @@ export function ZineBoardPicker({
 
   if (!canChange || boards.length < 2) {
     return (
-      <p className="text-sm text-ink-500">
+      <p className="text-sm text-muted-foreground">
         Built from{" "}
-        <Link href={`/boards/${boardId}`} className="font-medium text-ink-900 underline underline-offset-2">
+        <Link href={`/boards/${boardId}`} className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-2">
           {current?.name ?? "your board"}
         </Link>
         .
@@ -70,7 +71,7 @@ export function ZineBoardPicker({
             value={choice}
             onChange={(e) => setChoice(e.target.value)}
             aria-describedby={`${id}-hint`}
-            className="mt-1.5 rounded-xl border border-paper-300 bg-white px-3 py-2 text-sm text-ink-900 shadow-xs"
+            className="mt-1.5 h-11 rounded-control border border-input bg-card px-3 text-base text-foreground"
           >
             {boards.map((b) => (
               <option key={b.id} value={b.id}>
@@ -84,7 +85,7 @@ export function ZineBoardPicker({
           onClick={() => void save()}
           disabled={saving || choice === boardId}
           aria-busy={saving}
-          className="rounded-xl border border-paper-300 bg-white px-4 py-2 text-sm font-medium text-ink-800 transition hover:bg-paper-100 disabled:opacity-50"
+          className={buttonVariants({ variant: "secondary" })}
         >
           Use this board
         </button>
