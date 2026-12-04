@@ -155,6 +155,7 @@ test("a new zine is built from the board I pick, and its board can change until 
     // An empty zine can still change its board.
     await page.goto("/editor");
     await page.getByRole("button", { name: "New zine" }).click();
+    await dialog.getByRole("button", { name: /^Tokyo/ }).click();
     await dialog.getByLabel("Title").fill("Empty Issue");
     await dialog.getByRole("radio", { name: "An empty zine" }).check();
     await dialog.getByRole("button", { name: "Create and open" }).click();

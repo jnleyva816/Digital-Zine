@@ -139,7 +139,7 @@ test("publishes into the Share tab, locks the address, updates, and unpublishes 
 
   await page.getByRole("tab", { name: "Zine", exact: true }).click();
   await page.getByLabel("Web address").fill("pickles-vol-1");
-  await page.getByRole("tab", { name: "Page" }).click();
+  await page.getByRole("tab", { name: "Page", exact: true }).click();
   for (let n = 3; n >= 1; n--) await page.getByRole("tabpanel", { name: "Page" }).getByRole("button", { name: "Remove this page" }).click();
   await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
 

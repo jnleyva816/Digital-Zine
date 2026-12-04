@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import type { BoardSummary } from "@/lib/board/boards";
 import { Button } from "@/components/ui/button";
+import { ChoiceRadio } from "@/components/ui/choice-radio";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -82,24 +83,17 @@ export function DeleteBoardDialog({
               {hasPhotos ? (
                 <fieldset className="flex flex-col gap-2">
                   <legend className="sr-only">What happens to the photos</legend>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-3">
-                    <input
-                      type="radio"
-                      name={`${id}-photos`}
-                      checked={!deletePhotos}
-                      onChange={() => setDeletePhotos(false)}
-                      className="size-4 accent-primary"
-                    />
+                  <label className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-3">
+                    <ChoiceRadio name={`${id}-photos`} checked={!deletePhotos} onChange={() => setDeletePhotos(false)} />
                     Move them to another board
                   </label>
-                  <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-border px-3 py-2.5">
-                    <input
-                      type="radio"
+                  <label className="relative flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-border px-3 py-2.5">
+                    <ChoiceRadio
+                      tone="destructive"
                       name={`${id}-photos`}
                       checked={deletePhotos}
                       onChange={() => setDeletePhotos(true)}
                       aria-describedby={`${id}-delete-help`}
-                      className="mt-0.5 size-4 accent-destructive"
                     />
                     <span>
                       Delete the photos too

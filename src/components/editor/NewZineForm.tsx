@@ -7,6 +7,7 @@ import type { BoardSummary } from "@/lib/board/boards";
 import { BoardCollage, plural } from "@/components/boards/BoardCard";
 import { readApiError } from "@/components/board/types";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ChoiceRadio } from "@/components/ui/choice-radio";
 import { Input } from "@/components/ui/input";
 import { ZINE_LIMITS } from "./editor-state";
 
@@ -138,24 +139,17 @@ export function NewZineForm({
 
       <fieldset className="flex flex-col gap-2">
         <legend className={labelClass}>Start with</legend>
-        <div className="mt-1.5 rounded-control border border-border px-3 py-2.5">
-          <label className="flex min-h-6 cursor-pointer items-center gap-3">
-            <input
-              type="radio"
-              name={`${id}-start`}
-              checked={!empty}
-              onChange={() => setEmpty(false)}
-              aria-describedby={`${id}-start-help`}
-              className="size-4 accent-primary"
-            />
+        <div className="mt-1.5 rounded-control border border-border px-3 py-2.5 relative">
+          <label className="flex min-h-6 cursor-pointer items-start gap-3">
+            <ChoiceRadio name={`${id}-start`} checked={!empty} onChange={() => setEmpty(false)} aria-describedby={`${id}-start-help`} />
             The board&apos;s first 8 photos as pages
           </label>
           <p id={`${id}-start-help`} className="mt-0.5 pl-7 text-xs text-muted-foreground">
             You can change them in the editor.
           </p>
         </div>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-3">
-          <input type="radio" name={`${id}-start`} checked={empty} onChange={() => setEmpty(true)} className="size-4 accent-primary" />
+        <label className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-3">
+          <ChoiceRadio name={`${id}-start`} checked={empty} onChange={() => setEmpty(true)} />
           An empty zine
         </label>
       </fieldset>
